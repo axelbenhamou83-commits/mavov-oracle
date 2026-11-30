@@ -1,0 +1,7 @@
+# This project is configured with "olympe" as its package directory.
+# Publish paths in this file are resolved from the repository root, so
+# "olympe" points at this folder (where index.html lives). Without this,
+# the dashboard publish setting "olympe" was prefixed with the package
+# directory and resolved to the non-existent "olympe/olympe".
+[build]
+  publish = "olympe"
