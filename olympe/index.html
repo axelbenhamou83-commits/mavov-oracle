@@ -39,9 +39,18 @@
  async function contentPage(){const {data,error}=await client.from('site_content').select('*').order('content_key');if(error)throw error;page.innerHTML='<div class="panel"><h2>Contenu éditorial</h2><p class="muted">Enregistre ici les textes et réglages éditoriaux qui seront ensuite reliés au site public.</p><form id="contentForm"><label>Clé de contenu</label><input name="content_key" placeholder="ex. inspiration_intro" required><label>Valeur JSON</label><textarea name="content_value" placeholder='{"title":"Mon titre","text":"Mon texte"}' required></textarea><button class="btn">Enregistrer</button></form></div><div class="panel"><h2>Contenus enregistrés</h2>'+(data.length?'<div class="table-wrap"><table><thead><tr><th>Clé</th><th>Valeur</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+esc(x.content_key)+'</td><td><code>'+esc(JSON.stringify(x.content_value).slice(0,140))+'</code></td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Aucun contenu éditorial enregistré.</div>')+'</div>';$('#contentForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);let value;try{value=JSON.parse(f.get('content_value'))}catch{notify('Le contenu doit être un JSON valide.');return}const key=f.get('content_key').trim();const {error}=await client.from('site_content').upsert({content_key:key,content_value:value,updated_by:currentUser.id,updated_at:new Date().toISOString()});if(error){notify(error.message);return}await log('upsert','site_content',key);notify('Contenu enregistré.');await render('content')}}
  async function activity(){const {data,error}=await client.from('activity_log').select('*').order('created_at',{ascending:false}).limit(100);if(error)throw error;page.innerHTML='<div class="panel"><h2>Historique des actions</h2>'+(data.length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>Action</th><th>Élément</th><th>Détails</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString('fr-FR')+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.entity_type)+' · '+esc(x.entity_id||'—')+'</td><td>'+esc(JSON.stringify(x.details))+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Aucune activité enregistrée.</div>')+'</div>'}
  $('#recoveryForm').addEventListener('submit',saveRecovery);
- client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){showRecovery()}});
- if(window.location.hash.includes('type=recovery'))showRecovery();
- $('#loginForm').addEventListener('submit',signIn);$('#logout').onclick=async()=>{await client.auth.signOut();currentUser=null;$('#app').classList.add('hidden');$('#login').classList.remove('hidden')};$('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)render(b.dataset.page)});client.auth.getSession().then(async({data})=>{if(data.session){try{await showApp(data.session.user)}catch(e){await client.auth.signOut();$('#loginError').textContent=e.message}}});
+ // Supabase may return recovery tokens in the URL fragment or a PKCE code in the query.
+ // Keep the recovery screen visible while Supabase processes the callback; do not race getSession().
+ const callbackParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+ const queryParams = new URLSearchParams(window.location.search || '');
+ const recoveryRequested = callbackParams.get('type') === 'recovery' || queryParams.get('type') === 'recovery' || queryParams.get('mode') === 'recovery';
+ let recoveryMode = recoveryRequested;
+ if (recoveryMode) showRecovery();
+ client.auth.onAuthStateChange((event,session)=>{
+   if(event==='PASSWORD_RECOVERY'){ recoveryMode=true; showRecovery(); }
+   else if(event==='SIGNED_IN' && recoveryMode){ showRecovery(); }
+ });
+ $('#loginForm').addEventListener('submit',signIn);$('#logout').onclick=async()=>{await client.auth.signOut();currentUser=null;$('#app').classList.add('hidden');$('#login').classList.remove('hidden')};$('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)render(b.dataset.page)});client.auth.getSession().then(async({data})=>{if(data.session){if(recoveryMode){showRecovery();return}try{await showApp(data.session.user)}catch(e){await client.auth.signOut();$('#loginError').textContent=e.message}}});
 })();
 </script>
 </body></html>
