@@ -85,7 +85,7 @@
    <style>@media(max-width:650px){.service-editor-grid{grid-template-columns:1fr!important}.service-editor-grid>div{grid-column:1!important}.service-editor-card{padding:12px!important}.service-editor-grid .row{flex-wrap:wrap}}</style>`;
   const form=$('#newServiceForm');
   form.onsubmit=async e=>{
-   e.preventDefault();const b=form.querySelector('button[type=submit');b.disabled=true;
+   e.preventDefault();const b=form.querySelector('button[type=submit]');b.disabled=true;
    const f=new FormData(form),name=String(f.get('name')||'').trim(),price=Number(f.get('price')),duration=Number(f.get('duration_minutes'));
    if(!name||!Number.isFinite(price)||price<0||!Number.isInteger(duration)||duration<1){notify('Vérifie le nom, le prix et la durée.');b.disabled=false;return}
    const payload={name,price,duration_minutes:duration,description:String(f.get('description')||'').trim(),keywords:String(f.get('keywords')||'').split('·').map(s=>s.trim()).filter(Boolean),active:f.get('active')==='on',sort_order:data.reduce((m,x)=>Math.max(m,Number(x.sort_order)||0),0)+10};
