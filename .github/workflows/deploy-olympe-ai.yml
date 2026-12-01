@@ -1,0 +1,24 @@
+name: Deploy Olympe AI
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Olympe deployment branch
+        uses: actions/checkout@v4
+        with:
+          ref: olympe/deployed-baseline
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy olympe-ai Edge Function
+        working-directory: olympe/supabase
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy olympe-ai --project-ref wjiqnaiwqtnqnayovzei --no-verify-jwt
