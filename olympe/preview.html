@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11132d">
+<meta name="description" content="L'Oracle de l'Apollonienne — un espace de consultation autour des cartes, inspiré par Apollon, Delphes et l'héritage de la Grèce antique.">
+<title>L'Oracle de l'Apollonienne — Prestations & réservations</title>
+<style>
+:root{
+ --nuit:#10132d;--nuit2:#191833;--violet:#49345f;--pourpre:#70466f;
+ --or:#d7b66d;--or-clair:#f0dba5;--marbre:#f0e5d0;--texte:#f7f1e8;
+ --muet:#c9c0d0;--trait:rgba(215,182,109,.32);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--texte);font-family:Georgia,"Times New Roman",serif;
+ background:radial-gradient(ellipse at 50% 0%,#292044 0%,transparent 48%),
+ linear-gradient(160deg,#0d1027 0%,#211a3b 52%,#69466e 100%);min-height:100vh}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit}
+.nav{position:sticky;top:0;z-index:10;background:rgba(13,15,36,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--trait)}
+.nav-inner{max-width:1120px;margin:auto;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{letter-spacing:.13em;color:var(--or-clair);font-weight:bold;font-size:1.08rem}
+.links{display:flex;gap:22px;flex-wrap:wrap;font:500 .83rem Arial,sans-serif;color:#eee5d8}
+.links a:hover{color:var(--or-clair)}
+.hero{min-height:570px;display:grid;place-items:center;text-align:center;padding:90px 22px 80px;position:relative;overflow:hidden}
+.hero:before,.hero:after{content:"✦";position:absolute;color:rgba(240,219,165,.55);font-size:2.5rem}
+.hero:before{left:9%;top:18%}.hero:after{right:10%;top:27%;font-size:1.6rem}
+.kicker{font:700 .78rem Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--or)}
+h1{font-size:clamp(2.8rem,8vw,5.8rem);font-weight:normal;line-height:.98;margin:18px 0;color:#fff7e9}
+.hero p{max-width:620px;margin:22px auto 30px;color:#ded5e3;font:1.03rem/1.7 Arial,sans-serif}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 21px;border-radius:3px;border:1px solid var(--or);background:var(--or);color:#17152b;font:700 .85rem Arial,sans-serif;cursor:pointer;transition:.2s}
+.btn:hover{background:var(--or-clair);transform:translateY(-1px)}
+.btn.secondary{background:transparent;color:var(--or-clair)}
+.symbol{font-size:2rem;color:var(--or);margin:16px 0}
+.section{max-width:1120px;margin:0 auto;padding:65px 22px}
+.section-head{text-align:center;margin-bottom:35px}
+.eyebrow{color:var(--or);font:700 .72rem Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase}
+h2{font-size:clamp(2rem,5vw,3rem);font-weight:normal;margin:10px 0;color:var(--or-clair)}
+.intro{font:1rem/1.7 Arial,sans-serif;color:var(--muet);max-width:680px;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.card{background:linear-gradient(145deg,rgba(17,19,45,.96),rgba(31,25,52,.96));border:1px solid var(--trait);border-radius:13px;padding:25px;position:relative;box-shadow:0 18px 42px rgba(0,0,0,.13)}
+.card-top{display:flex;justify-content:space-between;gap:15px;align-items:flex-start}
+.card h3{font-size:1.42rem;font-weight:normal;margin:0 0 7px;color:#fff6e7}
+.price{white-space:nowrap;color:var(--or-clair);font-size:1.3rem}
+.meta{font: .82rem Arial,sans-serif;color:#d2c8d8}
+.tags{font:700 .76rem/1.5 Arial,sans-serif;letter-spacing:.045em;color:var(--or);margin:15px 0 8px}
+.desc{font: .94rem/1.6 Arial,sans-serif;color:#d4cbd9;margin:0 0 18px}
+.card .btn{padding:10px 15px;font-size:.78rem}
+.packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.pack{background:rgba(17,19,45,.9);border:1px solid var(--trait);border-radius:12px;padding:24px}
+.pack h3{font-size:1.25rem;font-weight:normal;margin:0 0 8px;color:#fff5e5}
+.pack .price{font-size:1.5rem}
+.pack p{font: .9rem/1.55 Arial,sans-serif;color:var(--muet);min-height:44px}
+.note{margin:25px auto 0;max-width:800px;text-align:center;color:#e6d7b8;font: .9rem/1.6 Arial,sans-serif}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+.about-panel{border:1px solid var(--trait);padding:30px;border-radius:12px;background:rgba(16,19,45,.7)}
+.about-panel p{font: .98rem/1.8 Arial,sans-serif;color:var(--muet)}
+.columns{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.pillar{border-top:1px solid var(--or);padding:15px 8px;text-align:center;color:var(--or-clair);font-size:1.05rem}
+.pillar small{display:block;color:var(--muet);font: .75rem Arial,sans-serif;margin-top:7px}
+.booking{background:linear-gradient(145deg,rgba(15,17,41,.97),rgba(40,28,59,.97));border:1px solid var(--trait);border-radius:14px;padding:30px;max-width:760px;margin:auto}
+form{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field.full{grid-column:1/-1}
+label{font:700 .78rem Arial,sans-serif;color:var(--or-clair)}
+input,select,textarea{width:100%;padding:13px;border:1px solid rgba(215,182,109,.35);border-radius:4px;background:#111329;color:#fff;font: .92rem Arial,sans-serif}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--or)}
+.form-note{grid-column:1/-1;color:var(--muet);font: .82rem/1.55 Arial,sans-serif}
+.form-result{display:none;grid-column:1/-1;border:1px solid var(--trait);padding:15px;border-radius:6px;color:var(--marbre);font: .9rem/1.6 Arial,sans-serif;white-space:pre-wrap}
+.calendar{border:1px solid rgba(215,182,109,.35);border-radius:4px;background:#111329;padding:14px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.cal-title{color:var(--or-clair);font-size:1.08rem;text-transform:capitalize}
+.cal-nav{width:36px;height:36px;border:1px solid var(--trait);border-radius:4px;background:transparent;color:var(--or-clair);font-size:1.2rem;line-height:1;cursor:pointer}
+.cal-nav:hover:not(:disabled){border-color:var(--or)}
+.cal-nav:disabled{opacity:.3;cursor:default}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal-weekdays span{text-align:center;font:700 .68rem Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muet);padding:4px 0}
+.cal-day{height:42px;padding:0;border:1px solid transparent;border-radius:4px;background:transparent;color:rgba(201,192,208,.35);font: .9rem Arial,sans-serif;cursor:not-allowed}
+.cal-day.dispo{border-color:var(--or);background:rgba(215,182,109,.08);color:var(--or-clair);cursor:pointer}
+.cal-day.dispo:hover{background:rgba(215,182,109,.2)}
+.cal-day.selected,.cal-day.selected:hover{background:var(--or);color:#17152b;font-weight:700}
+.cal-day.today{text-decoration:underline;text-underline-offset:3px}
+.cal-day:focus-visible,.cal-nav:focus-visible{outline:1px solid var(--or-clair);outline-offset:1px}
+.cal-status{margin:0;color:var(--muet);font: .84rem/1.55 Arial,sans-serif}
+.cal-status.alert{color:var(--or-clair)}
+.cal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cal-actions[hidden]{display:none}
+.cal-actions .btn{padding:8px 14px;font-size:.75rem}
+.contact-box{margin-top:40px}
+.contact-box .section-head{margin-bottom:24px}
+.contact-title{font-size:1.6rem;font-weight:normal;margin:10px 0;color:var(--or-clair)}
+footer{border-top:1px solid var(--trait);padding:35px 22px;text-align:center;background:rgba(10,12,29,.6)}
+footer .brand{font-size:1rem}
+footer p{font: .78rem/1.6 Arial,sans-serif;color:var(--muet);max-width:700px;margin:12px auto}
+@media(max-width:760px){.links{gap:12px;font-size:.75rem}.cards{grid-template-columns:1fr}.packs{grid-template-columns:1fr}.about-grid{grid-template-columns:1fr}.hero{min-height:500px}form{grid-template-columns:1fr}.field.full,.form-note,.form-result{grid-column:1}.nav-inner{align-items:flex-start;flex-direction:column}.section{padding:48px 18px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header class="nav">
+ <div class="nav-inner">
+  <a class="brand" href="#accueil">L'Oracle de l'Apollonienne</a>
+  <nav class="links" aria-label="Navigation principale">
+   <a href="#accueil">Accueil</a><a href="#prestations">Prestations</a><a href="#univers">L'univers</a><a href="#reservation">Réservation</a><a href="#contact">Contact</a>
+  </nav>
+ </div>
+</header>
+
+<main>
+<section class="hero" id="accueil">
+ <div>
+  <div class="kicker">Un univers inspiré de l'hellénisme et d'Apollon</div>
+  <div class="symbol">☼　♜　♫</div>
+  <h1>L'Oracle de<br>l'Apollonienne</h1>
+  <p>Un espace de consultation autour des cartes, inspiré par Apollon, Delphes et l'héritage de la Grèce antique. Découvrez les prestations et choisissez le tirage qui correspond à votre démarche.</p>
+  <div class="actions"><a class="btn" href="#prestations">Découvrir les prestations</a><a class="btn secondary" href="#reservation">Faire une demande</a></div>
+ </div>
+</section>
+
+<section class="section" id="prestations">
+ <div class="section-head"><div class="eyebrow">Les consultations</div><h2>Les Tirages Classiques</h2><p class="intro">Choisissez votre prestation et retrouvez ici les intitulés, les tarifs et les descriptions de L'Oracle de l'Apollonienne.</p></div>
+ <div class="cards">
+  <article class="card"><div class="card-top"><div><h3>Le Soleil</h3><div class="meta">5 Cartes</div></div><div class="price">20 €</div></div><div class="tags">CLARTÉ · COMPRÉHENSION · VÉRITÉ</div><p class="desc">Le Soleil éclaire une question centrale, pour comprendre ce qui se vit aujourd'hui. Un tirage clair, centré sur l'essentiel.</p><a class="btn" href="#reservation" data-choice="Le Soleil">Choisir ce tirage</a></article>
+  <article class="card"><div class="card-top"><div><h3>La Flèche</h3><div class="meta">5 Cartes</div></div><div class="price">25 €</div></div><div class="tags">DIRECTION · OPPORTUNITÉS · OBSTACLES</div><p class="desc">La Flèche indique une direction, révèle les obstacles et éclaire les décisions à venir. Un tirage pour mieux discerner la trajectoire à suivre.</p><a class="btn" href="#reservation" data-choice="La Flèche">Choisir ce tirage</a></article>
+  <article class="card"><div class="card-top"><div><h3>L'Œil Divin</h3><div class="meta">5 Cartes</div></div><div class="price">25 €</div></div><div class="tags">RÉVÉLATIONS CACHÉES · INTUITION · VÉRITÉ</div><p class="desc">L'Œil Divin porte le regard au-delà des apparences, dévoile ce qui échappe à votre attention et apporte un nouvel éclairage sur votre situation.</p><a class="btn" href="#reservation" data-choice="L'Œil Divin">Choisir ce tirage</a></article>
+  <article class="card"><div class="card-top"><div><h3>Le Trépied</h3><div class="meta">7 Cartes</div></div><div class="price">30 €</div></div><div class="tags">PERSPECTIVES · ÉVOLUTION · VISION D'ENSEMBLE</div><p class="desc">Le Trépied explore les différentes dimensions de votre situation et met en lumière les événements et les influences susceptibles de marquer le mois à venir.</p><a class="btn" href="#reservation" data-choice="Le Trépied">Choisir ce tirage</a></article>
+  <article class="card"><div class="card-top"><div><h3>La Source Castalie</h3><div class="meta">1 carte</div></div><div class="price">30 €</div></div><div class="tags">PURIFICATION · LIBÉRATION · RENOUVEAU</div><p class="desc">La Source Castalie invite à se libérer de ce qui entrave votre chemin et à accueillir le renouveau. Un instant pour faire place à une nouvelle énergie.</p><a class="btn" href="#reservation" data-choice="La Source Castalie">Choisir ce tirage</a></article>
+  <article class="card"><div class="card-top"><div><h3>La Lyre</h3><div class="meta">9 cartes</div></div><div class="price">40 €</div></div><div class="tags">HARMONIE · ÉQUILIBRE · BIEN-ÊTRE</div><p class="desc">À l'image de la lyre d'Apollon, ce tirage explore votre équilibre intérieur et les différentes sphères de votre vie. Il révèle les harmonies à préserver et celles à retrouver.</p><a class="btn" href="#reservation" data-choice="La Lyre">Choisir ce tirage</a></article>
+ </div>
+</section>
+
+<section class="section" id="packs">
+ <div class="section-head"><div class="eyebrow">Les offres ponctuelles</div><h2>Les Packs Événements</h2><p class="intro">Des associations de tirages existants, réunies autour de temps forts et de cycles particuliers.</p></div>
+ <div class="packs">
+  <article class="pack"><h3>Pack du 7ème Jour</h3><div class="price">60 €</div><div class="meta">Tirages intégrés : Le Trépied + La Source Castalie</div><div class="tags">GUIDANCE · PURIFICATION · RENOUVEAU</div><p>Le septième jour étant traditionnellement associé à Apollon, ce pack réunit une guidance approfondie et un travail de libération et purification. Il permet d'obtenir une vision plus claire des énergies qui vous entourent tout en identifiant ce qui mérite d'être laissé derrière soi afin d'avancer plus sereinement.</p><a class="btn" href="#reservation" data-choice="Pack du 7ème Jour">Demander ce pack</a></article>
+  <article class="pack"><h3>Pack Pleine Lune</h3><div class="price">45 €</div><div class="meta">Tirages intégrés : Le Soleil + L'Œil Divin</div><div class="tags">CLARTÉ · RÉVÉLATION · VÉRITÉ</div><p>La pleine lune met en lumière ce qui était jusque-là dissimulé. Ce pack est conçu pour apporter des réponses, révéler certains blocages ou aspects cachés d'une situation et favoriser une meilleure compréhension de ce qui se joue actuellement dans votre vie.</p><a class="btn" href="#reservation" data-choice="Pack Pleine Lune">Demander ce pack</a></article>
+  <article class="pack"><h3>Pack Nouvelle Lune</h3><div class="price">45 €</div><div class="meta">Tirages intégrés : La Flèche + Le Soleil</div><div class="tags">HARMONIE · NOUVEAU CYCLE</div><p>La nouvelle lune marque le début d'un nouveau chapitre. Ce pack aide à identifier les opportunités qui se présentent à vous tout en recherchant un meilleur équilibre intérieur afin d'aborder ce nouveau cycle avec davantage de confiance et de sérénité.</p><a class="btn" href="#reservation" data-choice="Pack Nouvelle Lune">Demander ce pack</a></article>
+ </div>
+ <p class="note">Durée de chaque prestation, tirages et packs événements : environ 45 minutes.<br>Pour toute réservation de packs événements, merci de me contacter en privé afin de planifier votre guidance.</p>
+</section>
+
+<section class="section" id="univers">
+ <div class="about-grid">
+  <div><div class="eyebrow">L'inspiration</div><h2>Sous la lumière d'Apollon</h2><p class="intro" style="margin:0">Dans la mythologie grecque, Apollon incarne la lumière, la connaissance, la vérité et les arts divinatoires. Dieu de l'harmonie et de la prophétie, il représente une source d'inspiration profonde dans ma vision de la cartomancie.</p><div class="columns"><div class="pillar">Apollon<small>Lumière et arts</small></div><div class="pillar">Delphes<small>Tradition oraculaire</small></div><div class="pillar">Cosmos<small>Harmonie</small></div></div></div>
+  <div class="about-panel"><div class="symbol">♜　☼　♜</div><p>À travers L'Oracle de l'Apollonienne, je souhaite faire de chaque tirage un moment de découverte et de réflexion. Les cartes permettent d'explorer différentes facettes d'une situation, de mettre en lumière certains questionnements et d'apporter un nouvel éclairage sur son propre chemin.</p></div>
+ </div>
+</section>
+
+<section class="section" id="reservation">
+ <div class="section-head"><div class="eyebrow">Votre demande</div><h2>Préparer une réservation</h2><p class="intro">Envoyez les informations de votre demande. La disponibilité sera vérifiée et la réservation confirmée personnellement avant toute étape de paiement.</p></div>
+ <div class="booking">
+  <form id="bookingForm" name="reservations-mavov-oracle" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+   <input type="hidden" name="form-name" value="reservations-mavov-oracle"><p hidden><label>Ne pas remplir : <input name="bot-field"></label></p>
+   <div class="field"><label for="nom">Nom et prénom</label><input id="nom" name="nom" autocomplete="name" required placeholder="Votre nom"></div>
+   <div class="field"><label for="email">Adresse e-mail</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="vous@exemple.fr"></div>
+   <div class="field full"><label for="prestation">Prestation souhaitée</label><select id="prestation" name="prestation" required><option value="">Sélectionner une prestation</option><option>Le Soleil — 20 €</option><option>La Flèche — 25 €</option><option>L'Œil Divin — 25 €</option><option>Le Trépied — 30 €</option><option>La Source Castalie — 30 €</option><option>La Lyre — 40 €</option><option>Pack du 7ème Jour — 60 €</option><option>Pack Pleine Lune — 45 €</option><option>Pack Nouvelle Lune — 45 €</option></select></div>
+   <div class="field full"><label id="jour-label">Jour souhaité</label><input type="hidden" id="jour" name="jour" value="">
+    <div class="calendar" id="calendar" role="group" aria-labelledby="jour-label">
+     <div class="cal-head"><button type="button" class="cal-nav" id="calPrev" aria-label="Mois précédent">‹</button><div class="cal-title" id="calTitle"></div><button type="button" class="cal-nav" id="calNext" aria-label="Mois suivant">›</button></div>
+     <div class="cal-grid cal-weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
+     <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <p class="cal-status" id="calStatus" role="status" aria-live="polite">Chargement des disponibilités…</p>
+    <div class="cal-actions" id="calActions" hidden></div>
+   </div>
+   <div class="field full"><label for="moment">Moment préféré</label><select id="moment" name="moment" required><option value="">Sélectionner un moment</option><option>Matin</option><option>Après-midi</option><option>Soirée</option><option>Indifférent</option></select></div>
+   <div class="field full"><label for="message">Votre question ou quelques précisions (facultatif)</label><textarea id="message" name="message" placeholder="Vous pouvez préciser le sujet de votre demande…"></textarea></div>
+   <div class="field full"><label style="display:flex;gap:10px;align-items:flex-start;font-weight:normal"><input type="checkbox" name="consentement" value="accepté" required style="width:auto;margin-top:2px"> J’accepte que mes informations soient utilisées pour traiter ma demande de réservation.</label></div>
+   <p class="form-note">Votre demande sera transmise via le formulaire du site. Vous recevrez une confirmation à l’écran ; la confirmation par e-mail devra être activée dans les paramètres du service de formulaire. Aucun paiement n’est demandé à cette étape. Les packs événements nécessitent une prise de contact privée pour planifier la guidance.</p>
+   <div class="field full"><button class="btn" type="submit">Envoyer ma demande</button></div>
+   <div class="form-result" id="result" role="status" aria-live="polite"></div>
+   <div class="field full" id="copyWrap" hidden><button class="btn secondary" id="copyBtn" type="button">Copier le récapitulatif</button></div>
+  </form>
+ </div>
+</section>
+
+<section class="section" id="contact">
+ <div class="section-head"><div class="eyebrow">Retrouvons-nous</div><h2>Le sanctuaire sur vos réseaux</h2><p class="intro">Suivez L'Oracle de l'Apollonienne et contactez-moi pour toute question concernant les consultations.</p></div>
+ <div class="cards">
+  <article class="card"><div class="card-top"><h3>Instagram</h3><span class="price">✦</span></div><p class="desc">Retrouvez l'univers de L'Oracle de l'Apollonienne sur Instagram.</p><a class="btn" href="https://www.instagram.com/mavov_oracle?knvt=MW5hYzdrbnMzYXpqYQ==" target="_blank" rel="noopener noreferrer">Voir Instagram</a></article>
+  <article class="card"><div class="card-top"><h3>TikTok</h3><span class="price">♫</span></div><p class="desc">Suivez les actualités et contenus vidéo.</p><a class="btn" href="https://www.tiktok.com/@lykereia" target="_blank" rel="noopener noreferrer">Voir TikTok</a></article>
+  <article class="card"><div class="card-top"><h3>E-mail</h3><span class="price">✉</span></div><p class="desc">Écrivez-moi pour toute question.</p><a class="btn" href="mailto:mavovoracle@gmail.com">mavovoracle@gmail.com</a></article>
+ </div>
+ <div class="booking contact-box">
+  <div class="section-head"><div class="eyebrow">Une question ?</div><h3 class="contact-title">Écrire à L'Oracle de l'Apollonienne</h3><p class="intro">Pour toute question qui ne concerne pas directement une réservation, laissez-moi un message ici. Je vous répondrai par e-mail.</p></div>
+  <form id="contactForm" name="contact-mavov-oracle" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+   <input type="hidden" name="form-name" value="contact-mavov-oracle"><p hidden><label>Ne pas remplir : <input name="bot-field"></label></p>
+   <input type="hidden" name="subject" value="Nouveau message de contact — MAVOV_ORACLE">
+   <div class="field"><label for="contact-nom">Nom et prénom</label><input id="contact-nom" name="nom" autocomplete="name" required placeholder="Votre nom"></div>
+   <div class="field"><label for="contact-email">Adresse e-mail</label><input id="contact-email" name="email" type="email" autocomplete="email" required placeholder="vous@exemple.fr"></div>
+   <div class="field full"><label for="contact-sujet">Sujet</label><input id="contact-sujet" name="sujet" required placeholder="Ex. : question sur une prestation"></div>
+   <div class="field full"><label for="contact-message">Votre message</label><textarea id="contact-message" name="message" required placeholder="Écrivez votre message…"></textarea></div>
+   <div class="field full"><label style="display:flex;gap:10px;align-items:flex-start;font-weight:normal"><input type="checkbox" name="consentement" value="accepté" required style="width:auto;margin-top:2px"> J’accepte que mes informations soient utilisées pour répondre à mon message.</label></div>
+   <div class="field full"><button class="btn" type="submit">Envoyer le message</button></div>
+   <div class="form-result" id="contactResult" role="status" aria-live="polite"></div>
+  </form>
+ </div>
+</section>
+</main>
+<footer>
+ <div class="brand">L'Oracle de l'Apollonienne</div>
+ <p>Univers inspiré de l'hellénisme et d'Apollon. Les consultations proposées sont des prestations de guidance et de réflexion personnelle ; elles ne remplacent pas un avis médical, juridique ou financier.</p>
+ <p><a href="mailto:mavovoracle@gmail.com">mavovoracle@gmail.com</a><br>© <span id="year"></span> L'Oracle de l'Apollonienne</p>
+</footer>
+<script>
+document.getElementById('year').textContent=new Date().getFullYear();
+const SUPABASE_URL='https://wjiqnaiwqtnqnayovzei.supabase.co';
+const SUPABASE_KEY='sb_publishable_vCSq_ZGk10YQ9KubDEUbcg_XobpqaP7';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+document.querySelectorAll('[data-choice]').forEach(link=>link.addEventListener('click',()=>{
+ const choice=link.getAttribute('data-choice');
+ const select=document.getElementById('prestation');
+ const options=[...select.options];
+ const found=options.find(o=>o.textContent.startsWith(choice+' —')||o.textContent===choice);
+ if(found) select.value=found.value;
+}));
+// Calendrier des disponibilités synchronisé avec Olympe via Supabase.
+const ISO_RE=/^\d{4}-\d{2}-\d{2}$/;
+const fmtMonth=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
+const fmtLong=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const pad2=n=>String(n).padStart(2,'0');
+const toDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d));};
+const longDate=s=>(typeof s==='string'&&ISO_RE.test(s))?fmtLong.format(toDate(s)):'';
+const parisToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const cal={dispo:new Map(),today:parisToday(),view:null,min:null,max:null};
+const jourInput=document.getElementById('jour'), momentSelect=document.getElementById('moment');
+const calStatus=document.getElementById('calStatus'), calGrid=document.getElementById('calGrid');
+const monthKey=s=>s.slice(0,7);
+cal.view=cal.min=cal.max=monthKey(cal.today);
+
+const calActions=document.getElementById('calActions');
+const DISPO_ERROR='Impossible de récupérer les disponibilités pour le moment. Veuillez actualiser la page et réessayer.';
+cal.failures=0;
+function setStatus(text,alert){
+ calStatus.textContent=text; calStatus.classList.toggle('alert',!!alert);
+ calActions.replaceChildren(); calActions.hidden=true;
+}
+function reportLink(){
+ const body=['Bonjour,','',
+  'Le calendrier de réservation du site L\'Oracle de l\'Apollonienne n’arrive pas à récupérer les disponibilités : impossible de choisir une date ni d’envoyer une demande de réservation.','',
+  `Page : ${location.origin}${location.pathname}`,
+  `Date et heure : ${new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'})}`,
+  `Tentatives échouées : ${cal.failures}`,'','Merci.'].join('\n');
+ const a=document.createElement('a'); a.className='btn secondary';
+ a.href=`mailto:mavovoracle@gmail.com?subject=${encodeURIComponent('Problème de réservation L\'Oracle de l\'Apollonienne')}&body=${encodeURIComponent(body)}`;
+ a.textContent='Signaler le problème à l’administrateur';
+ return a;
+}
+function showDispoError(){
+ cal.failures++;
+ setStatus(DISPO_ERROR,true);
+ const b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent='Actualiser';
+ b.addEventListener('click',()=>{b.disabled=true; loadDispo();});
+ calActions.append(b);
+ if(cal.failures>=2) calActions.append(reportLink());
+ calActions.hidden=false;
+}
+// Les horaires proposés proviennent exclusivement des créneaux publiés dans Olympe.
+function applyMoments(slots){
+ const list=Array.isArray(slots)?slots:[], current=momentSelect.value;
+ const placeholder=new Option(list.length?'Sélectionner un horaire':'Choisissez d’abord une date','');
+ momentSelect.replaceChildren(placeholder,...list.map(s=>new Option(s.label,s.id)));
+ momentSelect.disabled=!list.length;
+ momentSelect.value=list.some(s=>s.id===current)?current:'';
+}
+function shiftMonth(key,delta){const [y,m]=key.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+delta,1));return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth()+1)}`;}
+function renderCalendar(){
+ const [y,m]=cal.view.split('-').map(Number);
+ document.getElementById('calTitle').textContent=fmtMonth.format(new Date(Date.UTC(y,m-1,1)));
+ async function loadPublicServicesAndContent(){
+ const [servicesResult,contentResult]=await Promise.all([supabaseClient.rpc('get_public_services'),supabaseClient.rpc('get_public_site_content')]);
+ if(servicesResult.error)throw servicesResult.error;
+ const services=servicesResult.data||[],select=document.getElementById('prestation'),oldName=select.value;
+ select.replaceChildren(new Option('Sélectionner une prestation',''));
+ services.forEach(service=>{
+  const option=new Option(service.name+' — '+Number(service.price).toLocaleString('fr-FR')+' €',service.id);option.dataset.name=service.name;select.add(option);
+  const card=[...document.querySelectorAll('#prestations .card,#packs .pack')].find(el=>el.querySelector('h3')?.textContent.trim()===service.name);
+  if(card){const price=card.querySelector('.price');if(price)price.textContent=Number(service.price).toLocaleString('fr-FR')+' €';
+   const desc=card.querySelector('.desc, p');if(desc&&service.description)desc.textContent=service.description;
+   const tags=card.querySelector('.tags');if(tags&&service.keywords?.length)tags.textContent=service.keywords.join(' · ').toUpperCase();
+   const meta=card.querySelector('.meta');if(meta)meta.textContent='Environ '+service.duration_minutes+' minutes';card.hidden=false;}
+ });
+ document.querySelectorAll('#prestations .card,#packs .pack').forEach(card=>{const name=card.querySelector('h3')?.textContent.trim();if(name)card.hidden=!services.some(s=>s.name===name);});
+ if(oldName)select.value=oldName;if(!services.length)select.replaceChildren(new Option('Aucune prestation disponible actuellement',''));
+ if(contentResult.error)throw contentResult.error;
+ (contentResult.data||[]).forEach(item=>{const v=item.content_value;
+  if(typeof v==='string'){const targets={hero_title:document.querySelector('.hero h1'),hero_intro:document.querySelector('.hero p'),inspiration_intro:document.querySelector('#univers .intro'),contact_intro:document.querySelector('#contact .intro')};if(targets[item.content_key])targets[item.content_key].textContent=v;}
+  if(item.content_key==='inspiration_pillars'&&Array.isArray(v)){const cols=document.querySelector('#univers .columns');if(cols){cols.replaceChildren();v.slice(0,3).forEach(entry=>{const d=document.createElement('div');d.className='pillar';d.append(document.createTextNode(String(entry.title||'')));const small=document.createElement('small');small.textContent=String(entry.subtitle||'');d.append(small);cols.append(d);});}}
+ });
+}
+document.querySelectorAll('[data-choice]').forEach(link=>link.addEventListener('click',()=>{const choice=link.getAttribute('data-choice'),option=[...document.getElementById('prestation').options].find(o=>o.dataset.name===choice);if(option)document.getElementById('prestation').value=option.value;}));
+document.getElementById('calPrev').disabled=cal.view<=cal.min;
+ document.getElementById('calNext').disabled=cal.view>=cal.max;
+ calGrid.replaceChildren();
+ const offset=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7, days=new Date(Date.UTC(y,m,0)).getUTCDate();
+ for(let i=0;i<offset;i++) calGrid.append(document.createElement('span'));
+ for(let d=1;d<=days;d++){
+  const iso=`${y}-${pad2(m)}-${pad2(d)}`, ok=cal.dispo.has(iso)&&iso>=cal.today, b=document.createElement('button');
+  b.type='button'; b.className='cal-day'+(ok?' dispo':'')+(iso===jourInput.value?' selected':'')+(iso===cal.today?' today':'');
+  b.textContent=d; b.disabled=!ok; b.dataset.date=iso;
+  b.setAttribute('aria-label',`${fmtLong.format(toDate(iso))} — ${ok?'disponible':'indisponible'}`);
+  if(ok){b.setAttribute('aria-pressed',iso===jourInput.value?'true':'false');b.addEventListener('click',()=>selectDate(iso));}
+  calGrid.append(b);
+ }
+}
+function describeSelection(){
+ const slot=cal.dispo.get(jourInput.value);
+ if(slot) setStatus(`Date choisie : ${longDate(jourInput.value)} — créneau${slot.slots.length>1?'s':''} proposé${slot.slots.length>1?'s':''} : ${slot.slots.map(s=>s.label).join(', ')}.`);
+ else if(cal.dispo.size) setStatus(`${cal.dispo.size} date${cal.dispo.size>1?'s':''} disponible${cal.dispo.size>1?'s':''}. Sélectionnez une date encadrée en or.`);
+ else setStatus('Aucune date n’est disponible pour le moment. Revenez prochainement ou contactez L\'Oracle de l\'Apollonienne par e-mail : mavovoracle@gmail.com.',true);
+}
+function selectDate(iso){
+ if(!cal.dispo.has(iso)||iso<cal.today) return;
+ jourInput.value=iso; applyMoments(cal.dispo.get(iso).slots); renderCalendar(); describeSelection();
+ calGrid.querySelector(`[data-date="${iso}"]`)?.focus();
+}
+function clearDate(){jourInput.value=''; applyMoments(null); renderCalendar(); describeSelection();}
+// Aucune valeur par défaut : une date sans créneau reconnu n'est pas sélectionnable.
+function toDispo(rows){
+ const map=new Map();
+ (Array.isArray(rows)?rows:[]).forEach(slot=>{
+  if(!slot||!ISO_RE.test(slot.slot_date)||!slot.id||!slot.slot_time||slot.slot_date<parisToday())return;
+  const entry=map.get(slot.slot_date)||{slots:[]};
+  entry.slots.push({id:slot.id,label:String(slot.slot_time).slice(0,5)});
+  map.set(slot.slot_date,entry);
+ });
+ for(const entry of map.values())entry.slots.sort((a,b)=>a.label.localeCompare(b.label));
+ return {today:parisToday(),map};
+}
+async function fetchDispo(){
+ const {data,error}=await supabaseClient.rpc('get_public_availability',{p_from:parisToday()});
+ if(error)throw error;
+ return toDispo(data);
+}
+function applyDispo({today,map}){
+ cal.today=today; cal.dispo=map;
+ const dates=[...map.keys()].sort();
+ cal.min=monthKey(today); cal.max=dates.length?[monthKey(dates.at(-1)),cal.min].sort().pop():cal.min;
+ if(jourInput.value&&!map.has(jourInput.value))jourInput.value='';
+ applyMoments(jourInput.value?map.get(jourInput.value).slots:null);
+ cal.view=jourInput.value?monthKey(jourInput.value):(dates.length?monthKey(dates[0]):cal.min);
+ renderCalendar();
+}
+async function loadDispo(){
+ setStatus('Chargement des disponibilités…');
+ try{applyDispo(await fetchDispo());cal.failures=0;describeSelection();return true;}
+ catch(err){console.error(err);cal.dispo=new Map();jourInput.value='';applyMoments(null);renderCalendar();showDispoError();return false;}
+}
+document.getElementById('calPrev').addEventListener('click',()=>{if(cal.view>cal.min){cal.view=shiftMonth(cal.view,-1);renderCalendar();}});
+document.getElementById('calNext').addEventListener('click',()=>{if(cal.view<cal.max){cal.view=shiftMonth(cal.view,1);renderCalendar();}});
+applyMoments(null); renderCalendar(); loadDispo();
+loadPublicServicesAndContent().catch(err=>{console.error(err);const result=document.getElementById('result');result.textContent='Les informations de réservation sont temporairement indisponibles. Merci de réessayer plus tard.';result.style.display='block';});
+let recap='';
+document.getElementById('bookingForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),result=document.getElementById('result');
+ if(submit.disabled||!form.reportValidity())return;
+ const date=jourInput.value,slotId=momentSelect.value,serviceId=document.getElementById('prestation').value;
+ if(!date||!cal.dispo.has(date)||!cal.dispo.get(date).slots.some(s=>s.id===slotId)){
+  setStatus('Veuillez choisir une date et un horaire encore disponibles.',true);document.getElementById('calendar').scrollIntoView({behavior:'smooth',block:'center'});return;
+ }
+ submit.disabled=true;submit.textContent='Envoi en cours…';result.style.display='none';
+ const f=new FormData(form);
+ const {data,error}=await supabaseClient.rpc('create_public_reservation',{
+  p_customer_name:String(f.get('nom')||'').trim(),p_customer_email:String(f.get('email')||'').trim(),
+  p_service_id:serviceId,p_slot_id:slotId,p_message:String(f.get('message')||'').trim()
+ });
+ submit.disabled=false;submit.textContent='Envoyer ma demande';
+ if(error){console.error(error);result.textContent=error.message||'La demande n’a pas pu être envoyée. Veuillez réessayer.';result.style.display='block';await loadDispo();return;}
+ const chosen=cal.dispo.get(date).slots.find(s=>s.id===slotId);
+ recap='DEMANDE DE RÉSERVATION — L\'Oracle de l\'Apollonienne\n\nNom : '+f.get('nom')+'\nE-mail : '+f.get('email')+'\nPrestation : '+document.getElementById('prestation').selectedOptions[0]?.textContent+'\nJour souhaité : '+date+' ('+longDate(date)+')\nHoraire : '+(chosen?.label||'')+'\nQuestion/précisions : '+(f.get('message')||'Aucune précision');
+ result.textContent='Votre demande a bien été transmise à L’Oracle de l’Apollonienne. Elle est en attente de confirmation personnelle ; aucun rendez-vous n’est confirmé à ce stade. Référence : '+(data?.reservation_id||'enregistrée');
+ result.style.display='block';document.getElementById('copyWrap').hidden=false;form.reset();clearDate();await loadDispo();
+});
+document.getElementById('contactForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const form=e.currentTarget, result=document.getElementById('contactResult'), submit=form.querySelector('button[type="submit"]');
+ submit.disabled=true; submit.textContent='Envoi en cours…';
+ try{
+  const response=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(form)).toString()});
+  if(!response.ok) throw new Error('Envoi impossible');
+  result.textContent='Merci, votre message a bien été envoyé. L\'Oracle de l\'Apollonienne vous répondra par e-mail dès que possible.';
+  form.reset();
+ }catch(err){
+  result.textContent='L’envoi n’a pas abouti. Vous pouvez écrire directement à mavovoracle@gmail.com.';
+ }finally{result.style.display='block'; submit.disabled=false; submit.textContent='Envoyer le message';}
+});
+document.getElementById('copyBtn').addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText(recap);document.getElementById('copyBtn').textContent='Récapitulatif copié';}
+ catch(err){const area=document.createElement('textarea');area.value=recap;document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();document.getElementById('copyBtn').textContent='Récapitulatif copié';}
+});
+</script>
+
+<script>
+(function(){
+ const editable=[
+  ['hero_title','Titre principal','.hero h1'],
+  ['hero_intro','Présentation de l’accueil','.hero > div > p'],
+  ['inspiration_intro','Texte Inspiration','#univers .about-grid > div:first-child > .intro'],
+  ['contact_intro','Présentation Contact','#contact .intro']
+ ];
+ const css=document.createElement('style');css.textContent='.olympe-edit-hover{outline:2px dashed #c9a65d!important;outline-offset:5px;cursor:pointer!important}.olympe-edit-selected{outline:3px solid #c9a65d!important;outline-offset:5px}';document.head.append(css);
+ document.addEventListener('mouseover',e=>{document.querySelectorAll('.olympe-edit-hover').forEach(x=>x.classList.remove('olympe-edit-hover'));const x=editable.find(v=>e.target.matches(v[2])||e.target.closest(v[2]));if(x)document.querySelector(x[2])?.classList.add('olympe-edit-hover')});
+ document.addEventListener('click',e=>{const x=editable.find(v=>e.target.matches(v[2])||e.target.closest(v[2]));if(!x)return;e.preventDefault();e.stopPropagation();document.querySelectorAll('.olympe-edit-selected').forEach(n=>n.classList.remove('olympe-edit-selected'));const el=document.querySelector(x[2]);el.classList.add('olympe-edit-selected');parent.postMessage({type:'olympe-selected',key:x[0],label:x[1],value:el.innerText},location.origin)},true);
+ addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='olympe-preview-update')return;const x=editable.find(v=>v[0]===e.data.key);if(x){const el=document.querySelector(x[2]);if(el)el.textContent=e.data.value}});
+ parent.postMessage({type:'olympe-preview-ready'},location.origin);
+})();
+</script>
+</body>
+</html>
