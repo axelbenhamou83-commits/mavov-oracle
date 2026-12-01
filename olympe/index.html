@@ -146,6 +146,7 @@
       <button class="btn" id="preview-change" type="button" style="width:100%;margin-top:12px">Appliquer dans l’aperçu</button>
       <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:16px">
        <button class="btn" id="publish-content" type="button" style="width:100%">Publier les modifications</button>
+       <div id="publish-status" class="notice" role="status" aria-live="polite" style="display:none;margin-top:10px"></div>
        <p class="muted" style="font-size:12px">Les changements restent en aperçu jusqu’à la publication.</p>
       </div>
      </div>
@@ -178,7 +179,14 @@
    status.textContent='Modification appliquée à l’aperçu. Elle n’est pas encore publiée.';
   };
   $('#publish-content').onclick=async()=>{
-   const btn=$('#publish-content');btn.disabled=true;
+   const btn=$('#publish-content'),publishStatus=$('#publish-status');
+   const showPublishStatus=(message,isError=false)=>{
+    publishStatus.textContent=message;
+    publishStatus.style.display='block';
+    publishStatus.classList.toggle('error',isError);
+   };
+   btn.disabled=true;btn.textContent='Publication en cours…';
+   showPublishStatus('Enregistrement dans Supabase…');
    try{
     if(selected){
      const edit={selector:selected.selector,tag:selected.tag,label:selected.label};
@@ -188,11 +196,20 @@
      const idx=drafts.findIndex(x=>x.selector===edit.selector);
      if(idx>=0)drafts[idx]={...drafts[idx],...edit};else drafts.push(edit);
     }
-    const {error}=await client.from('site_content').upsert({content_key:'visual_edits',content_value:drafts,updated_by:currentUser.id,updated_at:new Date().toISOString()});
+    const {data:sessionData,error:sessionError}=await client.auth.getSession();
+    if(sessionError)throw sessionError;
+    if(!sessionData.session)throw new Error('Session expirée : reconnecte-toi à Olympe.');
+    const {error}=await client.from('site_content').upsert({content_key:'visual_edits',content_value:drafts,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'content_key'});
     if(error)throw error;
     await log('publish','site_content','visual_edits',{count:drafts.length});
-    notify('Modifications publiées sur le site.');status.textContent='Publication enregistrée. Vérifie le site public.';
-   }catch(err){notify('Erreur : '+err.message)}finally{btn.disabled=false}
+    showPublishStatus('Modifications enregistrées dans Supabase. Actualise le site public pour vérifier le résultat.');
+    status.textContent='Publication enregistrée. Vérifie le site public.';
+   }catch(err){
+    console.error('Erreur publication Olympe:',err);
+    showPublishStatus('Échec de la publication : '+(err?.message||String(err)),true);
+   }finally{
+    btn.disabled=false;btn.textContent='Publier les modifications';
+   }
   };
  }
  async function assistantPage(){
