@@ -285,6 +285,13 @@ async function loadPublicServicesAndContent(){
  olympeDebug('Démarrage du chargement Supabase.');
  const [servicesResult,contentResult]=await Promise.all([supabaseClient.rpc('get_public_services'),supabaseClient.rpc('get_public_site_content')]);
  olympeDebug('Réponse RPC — services: '+(servicesResult.error?'ERREUR '+servicesResult.error.message:(servicesResult.data||[]).length)+' ; contenus: '+(contentResult.error?'ERREUR '+contentResult.error.message:(contentResult.data||[]).length));
+ if(OLYMPE_DEBUG){
+  try{
+   const directResult=await supabaseClient.from('site_content').select('content_key,content_value').eq('content_key','visual_edits');
+   if(directResult.error)olympeDebug('LECTURE DIRECTE site_content : ERREUR '+directResult.error.code+' — '+directResult.error.message);
+   else olympeDebug('LECTURE DIRECTE site_content : '+(directResult.data||[]).length+' ligne(s) visual_edits trouvée(s).');
+  }catch(directError){olympeDebug('LECTURE DIRECTE site_content : EXCEPTION '+(directError?.message||String(directError)));}
+ }
  if(servicesResult.error)throw servicesResult.error;
  const services=servicesResult.data||[],select=document.getElementById('prestation'),oldName=select.value;
  select.replaceChildren(new Option('Sélectionner une prestation',''));
