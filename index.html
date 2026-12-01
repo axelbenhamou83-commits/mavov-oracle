@@ -208,11 +208,17 @@ footer p{font: .78rem/1.6 Arial,sans-serif;color:var(--muet);max-width:700px;mar
 </footer>
 <script>
 document.getElementById('year').textContent=new Date().getFullYear();
-
 const SUPABASE_URL='https://wjiqnaiwqtnqnayovzei.supabase.co';
 const SUPABASE_KEY='sb_publishable_vCSq_ZGk10YQ9KubDEUbcg_XobpqaP7';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
+document.querySelectorAll('[data-choice]').forEach(link=>link.addEventListener('click',()=>{
+ const choice=link.getAttribute('data-choice');
+ const select=document.getElementById('prestation');
+ const options=[...select.options];
+ const found=options.find(o=>o.textContent.startsWith(choice+' —')||o.textContent===choice);
+ if(found) select.value=found.value;
+}));
+// ——— Calendrier des disponibilités (Google Sheets via /api/disponibilites) ———
 const ISO_RE=/^\d{4}-\d{2}-\d{2}$/;
 const fmtMonth=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
 const fmtLong=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
@@ -220,35 +226,40 @@ const pad2=n=>String(n).padStart(2,'0');
 const toDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d));};
 const longDate=s=>(typeof s==='string'&&ISO_RE.test(s))?fmtLong.format(toDate(s)):'';
 const parisToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-
+const cal={dispo:new Map(),today:parisToday(),view:null,min:null,max:null};
 const jourInput=document.getElementById('jour'), momentSelect=document.getElementById('moment');
 const calStatus=document.getElementById('calStatus'), calGrid=document.getElementById('calGrid');
-const calActions=document.getElementById('calActions');
 const monthKey=s=>s.slice(0,7);
-const cal={dispo:new Map(),today:parisToday(),view:null,min:null,max:null};
 cal.view=cal.min=cal.max=monthKey(cal.today);
-cal.failures=0;
-const DISPO_ERROR='Impossible de récupérer les disponibilités pour le moment. Veuillez actualiser la page et réessayer.';
 
+const calActions=document.getElementById('calActions');
+const DISPO_ERROR='Impossible de récupérer les disponibilités pour le moment. Veuillez actualiser la page et réessayer.';
+cal.failures=0;
 function setStatus(text,alert){
  calStatus.textContent=text; calStatus.classList.toggle('alert',!!alert);
  calActions.replaceChildren(); calActions.hidden=true;
 }
 function reportLink(){
  const body=['Bonjour,','',
-  'Le calendrier de réservation du site L\'Oracle de l\'Apollonienne n’arrive pas à récupérer les disponibilités.','',
+  'Le calendrier de réservation du site L\'Oracle de l\'Apollonienne n’arrive pas à récupérer les disponibilités : impossible de choisir une date ni d’envoyer une demande de réservation.','',
   `Page : ${location.origin}${location.pathname}`,
-  `Date et heure : ${new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'})}`,'','Merci.'].join('\n');
+  `Date et heure : ${new Date().toLocaleString('fr-FR',{timeZone:'Europe/Paris'})}`,
+  `Tentatives échouées : ${cal.failures}`,'','Merci.'].join('\n');
  const a=document.createElement('a'); a.className='btn secondary';
  a.href=`mailto:mavovoracle@gmail.com?subject=${encodeURIComponent('Problème de réservation L\'Oracle de l\'Apollonienne')}&body=${encodeURIComponent(body)}`;
- a.textContent='Signaler le problème à l’administrateur'; return a;
+ a.textContent='Signaler le problème à l’administrateur';
+ return a;
 }
 function showDispoError(){
- cal.failures++; setStatus(DISPO_ERROR,true);
+ cal.failures++;
+ setStatus(DISPO_ERROR,true);
  const b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent='Actualiser';
- b.addEventListener('click',()=>{b.disabled=true;loadDispo();});
- calActions.append(b); if(cal.failures>=2)calActions.append(reportLink()); calActions.hidden=false;
+ b.addEventListener('click',()=>{b.disabled=true; loadDispo();});
+ calActions.append(b);
+ if(cal.failures>=2) calActions.append(reportLink());
+ calActions.hidden=false;
 }
+// Les horaires proposés proviennent exclusivement des créneaux publiés dans Olympe.
 function applyMoments(slots){
  const list=Array.isArray(slots)?slots:[], current=momentSelect.value;
  const placeholder=new Option(list.length?'Sélectionner un horaire':'Choisissez d’abord une date','');
@@ -256,22 +267,41 @@ function applyMoments(slots){
  momentSelect.disabled=!list.length;
  momentSelect.value=list.some(s=>s.id===current)?current:'';
 }
-function shiftMonth(key,delta){
- const [y,m]=key.split('-').map(Number),d=new Date(Date.UTC(y,m-1+delta,1));
- return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth()+1)}`;
-}
+function shiftMonth(key,delta){const [y,m]=key.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+delta,1));return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth()+1)}`;}
 function renderCalendar(){
  const [y,m]=cal.view.split('-').map(Number);
  document.getElementById('calTitle').textContent=fmtMonth.format(new Date(Date.UTC(y,m-1,1)));
- document.getElementById('calPrev').disabled=cal.view<=cal.min;
+ async function loadPublicServicesAndContent(){
+ const [servicesResult,contentResult]=await Promise.all([supabaseClient.rpc('get_public_services'),supabaseClient.rpc('get_public_site_content')]);
+ if(servicesResult.error)throw servicesResult.error;
+ const services=servicesResult.data||[],select=document.getElementById('prestation'),oldName=select.value;
+ select.replaceChildren(new Option('Sélectionner une prestation',''));
+ services.forEach(service=>{
+  const option=new Option(service.name+' — '+Number(service.price).toLocaleString('fr-FR')+' €',service.id);option.dataset.name=service.name;select.add(option);
+  const card=[...document.querySelectorAll('#prestations .card,#packs .pack')].find(el=>el.querySelector('h3')?.textContent.trim()===service.name);
+  if(card){const price=card.querySelector('.price');if(price)price.textContent=Number(service.price).toLocaleString('fr-FR')+' €';
+   const desc=card.querySelector('.desc, p');if(desc&&service.description)desc.textContent=service.description;
+   const tags=card.querySelector('.tags');if(tags&&service.keywords?.length)tags.textContent=service.keywords.join(' · ').toUpperCase();
+   const meta=card.querySelector('.meta');if(meta)meta.textContent='Environ '+service.duration_minutes+' minutes';card.hidden=false;}
+ });
+ document.querySelectorAll('#prestations .card,#packs .pack').forEach(card=>{const name=card.querySelector('h3')?.textContent.trim();if(name)card.hidden=!services.some(s=>s.name===name);});
+ if(oldName)select.value=oldName;if(!services.length)select.replaceChildren(new Option('Aucune prestation disponible actuellement',''));
+ if(contentResult.error)throw contentResult.error;
+ (contentResult.data||[]).forEach(item=>{const v=item.content_value;
+  if(typeof v==='string'){const targets={hero_title:document.querySelector('.hero h1'),hero_intro:document.querySelector('.hero p'),inspiration_intro:document.querySelector('#univers .intro'),contact_intro:document.querySelector('#contact .intro')};if(targets[item.content_key])targets[item.content_key].textContent=v;}
+  if(item.content_key==='inspiration_pillars'&&Array.isArray(v)){const cols=document.querySelector('#univers .columns');if(cols){cols.replaceChildren();v.slice(0,3).forEach(entry=>{const d=document.createElement('div');d.className='pillar';d.append(document.createTextNode(String(entry.title||'')));const small=document.createElement('small');small.textContent=String(entry.subtitle||'');d.append(small);cols.append(d);});}}
+ });
+}
+document.querySelectorAll('[data-choice]').forEach(link=>link.addEventListener('click',()=>{const choice=link.getAttribute('data-choice'),option=[...document.getElementById('prestation').options].find(o=>o.dataset.name===choice);if(option)document.getElementById('prestation').value=option.value;}));
+document.getElementById('calPrev').disabled=cal.view<=cal.min;
  document.getElementById('calNext').disabled=cal.view>=cal.max;
  calGrid.replaceChildren();
- const offset=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,days=new Date(Date.UTC(y,m,0)).getUTCDate();
- for(let i=0;i<offset;i++)calGrid.append(document.createElement('span'));
+ const offset=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7, days=new Date(Date.UTC(y,m,0)).getUTCDate();
+ for(let i=0;i<offset;i++) calGrid.append(document.createElement('span'));
  for(let d=1;d<=days;d++){
-  const iso=`${y}-${pad2(m)}-${pad2(d)}`,ok=cal.dispo.has(iso)&&iso>=cal.today,b=document.createElement('button');
-  b.type='button';b.className='cal-day'+(ok?' dispo':'')+(iso===jourInput.value?' selected':'')+(iso===cal.today?' today':'');
-  b.textContent=d;b.disabled=!ok;b.dataset.date=iso;
+  const iso=`${y}-${pad2(m)}-${pad2(d)}`, ok=cal.dispo.has(iso)&&iso>=cal.today, b=document.createElement('button');
+  b.type='button'; b.className='cal-day'+(ok?' dispo':'')+(iso===jourInput.value?' selected':'')+(iso===cal.today?' today':'');
+  b.textContent=d; b.disabled=!ok; b.dataset.date=iso;
   b.setAttribute('aria-label',`${fmtLong.format(toDate(iso))} — ${ok?'disponible':'indisponible'}`);
   if(ok){b.setAttribute('aria-pressed',iso===jourInput.value?'true':'false');b.addEventListener('click',()=>selectDate(iso));}
   calGrid.append(b);
@@ -279,17 +309,17 @@ function renderCalendar(){
 }
 function describeSelection(){
  const slot=cal.dispo.get(jourInput.value);
- if(slot)setStatus(`Date choisie : ${longDate(jourInput.value)} — horaires disponibles : ${slot.slots.map(s=>s.label).join(', ')}.`);
- else if(cal.dispo.size)setStatus(`${cal.dispo.size} date${cal.dispo.size>1?'s':''} disponible${cal.dispo.size>1?'s':''}. Sélectionnez une date encadrée en or.`);
+ if(slot) setStatus(`Date choisie : ${longDate(jourInput.value)} — créneau${slot.slots.length>1?'s':''} proposé${slot.slots.length>1?'s':''} : ${slot.slots.map(s=>s.label).join(', ')}.`);
+ else if(cal.dispo.size) setStatus(`${cal.dispo.size} date${cal.dispo.size>1?'s':''} disponible${cal.dispo.size>1?'s':''}. Sélectionnez une date encadrée en or.`);
  else setStatus('Aucune date n’est disponible pour le moment. Revenez prochainement ou contactez L\'Oracle de l\'Apollonienne par e-mail : mavovoracle@gmail.com.',true);
 }
 function selectDate(iso){
- if(!cal.dispo.has(iso)||iso<cal.today)return;
- jourInput.value=iso;applyMoments(cal.dispo.get(iso).slots);renderCalendar();describeSelection();
+ if(!cal.dispo.has(iso)||iso<cal.today) return;
+ jourInput.value=iso; applyMoments(cal.dispo.get(iso).slots); renderCalendar(); describeSelection();
  calGrid.querySelector(`[data-date="${iso}"]`)?.focus();
 }
-function clearDate(){jourInput.value='';applyMoments(null);renderCalendar();describeSelection();}
-
+function clearDate(){jourInput.value=''; applyMoments(null); renderCalendar(); describeSelection();}
+// Aucune valeur par défaut : une date sans créneau reconnu n'est pas sélectionnable.
 function toDispo(rows){
  const map=new Map();
  (Array.isArray(rows)?rows:[]).forEach(slot=>{
@@ -299,17 +329,17 @@ function toDispo(rows){
   map.set(slot.slot_date,entry);
  });
  for(const entry of map.values())entry.slots.sort((a,b)=>a.label.localeCompare(b.label));
- return map;
+ return {today:parisToday(),map};
 }
 async function fetchDispo(){
  const {data,error}=await supabaseClient.rpc('get_public_availability',{p_from:parisToday()});
  if(error)throw error;
  return toDispo(data);
 }
-function applyDispo(map){
- cal.today=parisToday();cal.dispo=map;
+function applyDispo({today,map}){
+ cal.today=today; cal.dispo=map;
  const dates=[...map.keys()].sort();
- cal.min=monthKey(cal.today);cal.max=dates.length?[monthKey(dates.at(-1)),cal.min].sort().pop():cal.min;
+ cal.min=monthKey(today); cal.max=dates.length?[monthKey(dates.at(-1)),cal.min].sort().pop():cal.min;
  if(jourInput.value&&!map.has(jourInput.value))jourInput.value='';
  applyMoments(jourInput.value?map.get(jourInput.value).slots:null);
  cal.view=jourInput.value?monthKey(jourInput.value):(dates.length?monthKey(dates[0]):cal.min);
@@ -320,107 +350,49 @@ async function loadDispo(){
  try{applyDispo(await fetchDispo());cal.failures=0;describeSelection();return true;}
  catch(err){console.error(err);cal.dispo=new Map();jourInput.value='';applyMoments(null);renderCalendar();showDispoError();return false;}
 }
-async function loadPublicServicesAndContent(){
- const [servicesResult,contentResult]=await Promise.all([
-  supabaseClient.rpc('get_public_services'),
-  supabaseClient.rpc('get_public_site_content')
- ]);
- if(servicesResult.error)throw servicesResult.error;
- const services=servicesResult.data||[],select=document.getElementById('prestation'),oldName=select.value;
- select.replaceChildren(new Option('Sélectionner une prestation',''));
- services.forEach(service=>{
-  const option=new Option(`${service.name} — ${Number(service.price).toLocaleString('fr-FR')} €`,service.id);
-  option.dataset.name=service.name;select.add(option);
-  const card=[...document.querySelectorAll('#prestations .card,#packs .pack')].find(el=>el.querySelector('h3')?.textContent.trim()===service.name);
-  if(card){
-   const price=card.querySelector('.price');if(price)price.textContent=`${Number(service.price).toLocaleString('fr-FR')} €`;
-   const desc=card.querySelector('.desc, p');if(desc&&service.description)desc.textContent=service.description;
-   const tags=card.querySelector('.tags');if(tags&&service.keywords?.length)tags.textContent=service.keywords.join(' · ').toUpperCase();
-   const meta=card.querySelector('.meta');if(meta)meta.textContent=`Environ ${service.duration_minutes} minutes`;
-   card.hidden=false;
-  }
- });
- document.querySelectorAll('#prestations .card,#packs .pack').forEach(card=>{
-  const name=card.querySelector('h3')?.textContent.trim();
-  if(name)card.hidden=!services.some(s=>s.name===name);
- });
- if(oldName)select.value=oldName;
- if(!services.length)select.replaceChildren(new Option('Aucune prestation disponible actuellement',''));
- if(contentResult.error)throw contentResult.error;
- (contentResult.data||[]).forEach(item=>{
-  const value=item.content_value;
-  if(typeof value==='string'){
-   const targets={hero_title:document.querySelector('.hero h1'),hero_intro:document.querySelector('.hero p'),inspiration_intro:document.querySelector('#univers .intro'),contact_intro:document.querySelector('#contact .intro')};
-   if(targets[item.content_key])targets[item.content_key].textContent=value;
-  }
-  if(item.content_key==='inspiration_pillars'&&Array.isArray(value)){
-   const cols=document.querySelector('#univers .columns');
-   if(cols){cols.replaceChildren();value.slice(0,3).forEach(entry=>{
-    const div=document.createElement('div');div.className='pillar';div.append(document.createTextNode(String(entry.title||'')));
-    const small=document.createElement('small');small.textContent=String(entry.subtitle||'');div.append(small);cols.append(div);
-   });}
-  }
- });
-}
-document.querySelectorAll('[data-choice]').forEach(link=>link.addEventListener('click',()=>{
- const choice=link.getAttribute('data-choice'),option=[...document.getElementById('prestation').options].find(o=>o.dataset.name===choice);
- if(option)document.getElementById('prestation').value=option.value;
-}));
 document.getElementById('calPrev').addEventListener('click',()=>{if(cal.view>cal.min){cal.view=shiftMonth(cal.view,-1);renderCalendar();}});
 document.getElementById('calNext').addEventListener('click',()=>{if(cal.view<cal.max){cal.view=shiftMonth(cal.view,1);renderCalendar();}});
-applyMoments(null);renderCalendar();
-
+applyMoments(null); renderCalendar(); loadDispo();
+loadPublicServicesAndContent().catch(err=>{console.error(err);const result=document.getElementById('result');result.textContent='Les informations de réservation sont temporairement indisponibles. Merci de réessayer plus tard.';result.style.display='block';});
 let recap='';
 document.getElementById('bookingForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const form=e.currentTarget,submit=form.querySelector('button[type="submit"]'),result=document.getElementById('result');
- if(submit.disabled)return;
- if(!form.reportValidity())return;
- const selectedDate=jourInput.value,slotId=momentSelect.value,serviceId=document.getElementById('prestation').value;
- if(!selectedDate||!cal.dispo.has(selectedDate)||!cal.dispo.get(selectedDate).slots.some(s=>s.id===slotId)){
+ if(submit.disabled||!form.reportValidity())return;
+ const date=jourInput.value,slotId=momentSelect.value,serviceId=document.getElementById('prestation').value;
+ if(!date||!cal.dispo.has(date)||!cal.dispo.get(date).slots.some(s=>s.id===slotId)){
   setStatus('Veuillez choisir une date et un horaire encore disponibles.',true);document.getElementById('calendar').scrollIntoView({behavior:'smooth',block:'center'});return;
  }
  submit.disabled=true;submit.textContent='Envoi en cours…';result.style.display='none';
  const f=new FormData(form);
  const {data,error}=await supabaseClient.rpc('create_public_reservation',{
-  p_customer_name:String(f.get('nom')||'').trim(),
-  p_customer_email:String(f.get('email')||'').trim(),
-  p_service_id:serviceId,
-  p_slot_id:slotId,
-  p_message:String(f.get('message')||'').trim()
+  p_customer_name:String(f.get('nom')||'').trim(),p_customer_email:String(f.get('email')||'').trim(),
+  p_service_id:serviceId,p_slot_id:slotId,p_message:String(f.get('message')||'').trim()
  });
  submit.disabled=false;submit.textContent='Envoyer ma demande';
- if(error){
-  console.error(error);
-  result.textContent=error.message||'La demande n’a pas pu être envoyée. Veuillez réessayer.';
-  result.style.display='block';await loadDispo();return;
- }
- const chosen=cal.dispo.get(selectedDate).slots.find(s=>s.id===slotId);
- recap=`DEMANDE DE RÉSERVATION — L'Oracle de l'Apollonienne\n\nNom : ${f.get('nom')}\nE-mail : ${f.get('email')}\nPrestation : ${document.getElementById('prestation').selectedOptions[0]?.textContent||''}\nJour souhaité : ${selectedDate} (${longDate(selectedDate)})\nHoraire : ${chosen?.label||''}\nQuestion/précisions : ${f.get('message')||'Aucune précision'}`;
+ if(error){console.error(error);result.textContent=error.message||'La demande n’a pas pu être envoyée. Veuillez réessayer.';result.style.display='block';await loadDispo();return;}
+ const chosen=cal.dispo.get(date).slots.find(s=>s.id===slotId);
+ recap='DEMANDE DE RÉSERVATION — L\'Oracle de l\'Apollonienne\\n\\nNom : '+f.get('nom')+'\\nE-mail : '+f.get('email')+'\\nPrestation : '+document.getElementById('prestation').selectedOptions[0]?.textContent+'\\nJour souhaité : '+date+' ('+longDate(date)+')\\nHoraire : '+(chosen?.label||'')+'\\nQuestion/précisions : '+(f.get('message')||'Aucune précision');
  result.textContent='Votre demande a bien été transmise à L’Oracle de l’Apollonienne. Elle est en attente de confirmation personnelle ; aucun rendez-vous n’est confirmé à ce stade. Référence : '+(data?.reservation_id||'enregistrée');
  result.style.display='block';document.getElementById('copyWrap').hidden=false;form.reset();clearDate();await loadDispo();
 });
-
 document.getElementById('contactForm').addEventListener('submit',async e=>{
  e.preventDefault();
- const form=e.currentTarget,result=document.getElementById('contactResult'),submit=form.querySelector('button[type="submit"]');
- submit.disabled=true;submit.textContent='Envoi en cours…';
+ const form=e.currentTarget, result=document.getElementById('contactResult'), submit=form.querySelector('button[type="submit"]');
+ submit.disabled=true; submit.textContent='Envoi en cours…';
  try{
   const response=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(form)).toString()});
-  if(!response.ok)throw new Error('Envoi impossible');
-  result.textContent='Merci, votre message a bien été envoyé. L\'Oracle de l\'Apollonienne vous répondra par e-mail dès que possible.';form.reset();
- }catch(err){result.textContent='L’envoi n’a pas abouti. Vous pouvez écrire directement à mavovoracle@gmail.com.';}
- finally{result.style.display='block';submit.disabled=false;submit.textContent='Envoyer le message';}
+  if(!response.ok) throw new Error('Envoi impossible');
+  result.textContent='Merci, votre message a bien été envoyé. L\'Oracle de l\'Apollonienne vous répondra par e-mail dès que possible.';
+  form.reset();
+ }catch(err){
+  result.textContent='L’envoi n’a pas abouti. Vous pouvez écrire directement à mavovoracle@gmail.com.';
+ }finally{result.style.display='block'; submit.disabled=false; submit.textContent='Envoyer le message';}
 });
 document.getElementById('copyBtn').addEventListener('click',async()=>{
  try{await navigator.clipboard.writeText(recap);document.getElementById('copyBtn').textContent='Récapitulatif copié';}
  catch(err){const area=document.createElement('textarea');area.value=recap;document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();document.getElementById('copyBtn').textContent='Récapitulatif copié';}
 });
-loadPublicServicesAndContent().catch(err=>{
- console.error('Chargement des contenus Olympe impossible :',err);
- const result=document.getElementById('result');result.textContent='Les informations de réservation sont temporairement indisponibles. Merci de réessayer plus tard.';result.style.display='block';
-});
-loadDispo();
 </script>
 </body>
 </html>
