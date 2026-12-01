@@ -14,6 +14,22 @@
 <body>
 <div id="login" class="login-wrap"><div class="login-card"><div class="brand">L'Oracle de l'Apollonienne</div><h1>Olympe</h1><p class="muted">Espace d'administration privé</p><form id="loginForm"><label for="email">Adresse e-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" required><button class="btn" style="width:100%;margin-top:20px">Se connecter</button><div id="loginError" class="error" role="alert"></div></form></div></div>
 <div id="recovery" class="login-wrap hidden"><div class="login-card"><div class="brand">L'Oracle de l'Apollonienne</div><h1>Nouveau mot de passe</h1><p class="muted">Choisis un nouveau mot de passe pour ton compte Olympe.</p><form id="recoveryForm"><label for="newPassword">Nouveau mot de passe</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required><label for="confirmPassword">Confirmer le mot de passe</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required><button class="btn" style="width:100%;margin-top:20px">Enregistrer le mot de passe</button><div id="recoveryError" class="error" role="alert"></div></form></div></div>
+<script>
+ // Affichage immédiat de l'écran de récupération, sans attendre Supabase ni le script principal.
+ (function(){
+   try {
+     var hp = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+     var qp = new URLSearchParams(location.search || '');
+     var p = new URLSearchParams([...hp.entries(), ...qp.entries()]);
+     var hasToken = !!(p.get('access_token') || p.get('token_hash') || p.get('code'));
+     var type = p.get('type') || p.get('mode') || '';
+     if (type === 'recovery' || (hasToken && !['signup','invite','email_change'].includes(type))) {
+       document.getElementById('login').classList.add('hidden');
+       document.getElementById('recovery').classList.remove('hidden');
+     }
+   } catch(e) {}
+ })();
+</script>
 <div id="app" class="app hidden"><aside class="sidebar"><div class="logo"><strong>Olympe</strong><small>Administration privée</small></div><nav class="nav" id="nav"><button data-page="dashboard" class="active">⌂ Tableau de bord</button><button data-page="reservations">✧ Réservations</button><button data-page="calendar">▦ Disponibilités</button><button data-page="services">☼ Prestations</button><button data-page="content">✎ Contenu du site</button><button data-page="activity">◷ Activité</button></nav><div class="side-foot muted" id="userEmail"></div></aside><main class="main"><header class="top"><div><div class="brand">L'Oracle de l'Apollonienne</div><h1 id="pageTitle">Tableau de bord</h1></div><button class="btn secondary" id="logout">Déconnexion</button></header><div id="message" class="notice hidden" role="status"></div><section id="page"></section></main></div>
 <script>
 (() => {
