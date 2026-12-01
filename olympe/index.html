@@ -59,42 +59,41 @@
   const {data,error}=await client.from('site_content').select('*');
   if(error)throw error;
   const values=Object.fromEntries((data||[]).map(x=>[x.content_key,x.content_value]));
-  const scalar=(key,fallback='')=>{const v=values[key];return typeof v==='string'?v:(v==null?fallback:String(v))};
-  const pillars=Array.isArray(values.inspiration_pillars)?values.inspiration_pillars:[{title:'Apollon',subtitle:'Lumière et arts'},{title:'Delphes',subtitle:'Tradition oraculaire'},{title:'Cosmos',subtitle:'Harmonie'}];
+  const labels={hero_title:'Titre principal',hero_intro:'Présentation de l’accueil',inspiration_intro:'Texte Inspiration',contact_intro:'Présentation Contact'};
+  let selectedKey='hero_title',selectedValue=typeof values.hero_title==='string'?values.hero_title:'',drafts={...values};
   page.innerHTML=`
-   <div class="panel">
-    <h2>Modifier le site</h2><p class="muted">Choisis une rubrique, modifie simplement les textes puis enregistre. Les changements sont transmis au site public.</p>
-    <div class="editor-section"><h3>Accueil</h3>
-     <label>Titre principal</label><input id="edit-hero_title" value="${esc(scalar('hero_title'))}" placeholder="Titre de la page d'accueil">
-     <label>Texte de présentation</label><textarea id="edit-hero_intro" placeholder="Présente l'univers de l'Oracle">${esc(scalar('hero_intro'))}</textarea>
-     <button class="btn" data-save-content="hero">Enregistrer l'accueil</button>
+   <div class="panel"><h2>Modifier le site</h2><p class="muted">Clique directement sur un texte dans l’aperçu. Il apparaîtra à droite pour être modifié ou retravaillé avec ChatGPT.</p>
+    <div style="display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:16px;align-items:start">
+     <div><div class="row" style="justify-content:space-between"><strong>Aperçu du site</strong><button class="btn secondary" id="reload-preview" type="button">Actualiser l’aperçu</button></div>
+      <iframe id="site-preview" title="Aperçu du site public" src="/preview.html" style="width:100%;height:780px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:10px"></iframe>
+     </div>
+     <div>
+      <div class="notice" id="selection-status">Clique sur un texte dans l’aperçu pour le sélectionner.</div>
+      <label>Élément sélectionné</label><input id="selected-label" value="Titre principal" readonly>
+      <label>Modifier le texte</label><textarea id="selected-text" style="min-height:180px"></textarea>
+      <button class="btn" id="preview-change" type="button" style="width:100%;margin-top:10px">Voir le résultat dans l’aperçu</button>
+      <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:16px">
+       <strong>Besoin d’aide ?</strong><p class="muted">Demande à ChatGPT de réécrire ce texte. La demande sera copiée automatiquement.</p>
+       <textarea id="ai-instruction" placeholder="Ex. Rends ce texte plus poétique, élégant et inspiré de la Grèce antique." style="min-height:90px"></textarea>
+       <button class="btn secondary" id="ask-chatgpt" type="button" style="width:100%;margin-top:8px">Demander à ChatGPT</button>
+      </div>
+      <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:16px">
+       <button class="btn" id="publish-content" type="button" style="width:100%">Publier les modifications</button>
+       <p class="muted" style="font-size:12px">Rien n’est publié avant ce bouton. Les changements sont enregistrés sur le site public après confirmation.</p>
+      </div>
+     </div>
     </div>
-    <div class="editor-section"><h3>Inspiration</h3>
-     <label>Texte « Sous la lumière d'Apollon »</label><textarea id="edit-inspiration_intro" placeholder="Présente l'inspiration de la cartomancie">${esc(scalar('inspiration_intro'))}</textarea>
-     <div class="form-grid">${[0,1,2].map(i=>'<div><label>Élément '+(i+1)+' — titre</label><input id="pillar-title-'+i+'" value="'+esc(pillars[i]?.title||'')+'"><label>Sous-titre</label><input id="pillar-subtitle-'+i+'" value="'+esc(pillars[i]?.subtitle||'')+'"></div>').join('')}</div>
-     <button class="btn" data-save-content="inspiration">Enregistrer l'inspiration</button>
-    </div>
-    <div class="editor-section"><h3>Contact</h3>
-     <label>Texte d'introduction</label><textarea id="edit-contact_intro" placeholder="Quelques mots avant le formulaire de contact">${esc(scalar('contact_intro'))}</textarea>
-     <button class="btn" data-save-content="contact">Enregistrer le contact</button>
-    </div>
-   </div>
-   <div class="panel">
-    <h2>Assistant IA d'Olympe</h2><p class="muted">Prépare ta demande ici, ouvre ChatGPT, colle le texte copié puis récupère sa réponse. Aucun abonnement API ni clé secrète n'est nécessaire.</p>
-    <label>Rubrique à travailler</label><select id="ai-target"><option value="hero_title">Titre de l'accueil</option><option value="hero_intro">Présentation de l'accueil</option><option value="inspiration_intro">Texte Inspiration</option><option value="contact_intro">Texte Contact</option></select>
-    <label>Ce que tu souhaites améliorer</label><textarea id="ai-prompt" placeholder="Ex. Rends ce texte plus chaleureux, poétique et inspiré de la mythologie grecque…"></textarea>
-    <button class="btn" id="ask-ai">✦ Copier ma demande et ouvrir ChatGPT</button>
-    <div id="ai-status" class="notice" role="status">Après avoir copié la demande, colle-la dans ChatGPT. Copie ensuite sa réponse ci-dessous.</div>
-    <label>Réponse de ChatGPT</label><textarea id="ai-result" placeholder="Colle ici la proposition obtenue dans ChatGPT…"></textarea>
-    <button class="btn" id="apply-ai">Utiliser cette proposition</button>
-    <p class="muted" style="font-size:12px">La proposition est insérée dans le champ choisi. Tu dois ensuite enregistrer la rubrique pour publier les changements.</p>
-   </div>
-   <div class="panel"><h2>Contenus enregistrés</h2>${data?.length?'<div class="table-wrap"><table><thead><tr><th>Rubrique</th><th>Dernière valeur enregistrée</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+esc(({hero_title:'Titre accueil',hero_intro:'Présentation accueil',inspiration_intro:'Texte inspiration',contact_intro:'Texte contact',inspiration_pillars:'Éléments inspiration'})[x.content_key]||x.content_key)+'</td><td>'+esc((typeof x.content_value==='string'?x.content_value:JSON.stringify(x.content_value)).slice(0,160))+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Aucun contenu personnalisé enregistré pour le moment.</div>'}</div>`;
-  async function saveContent(key,value){const {error}=await client.from('site_content').upsert({content_key:key,content_value:value,updated_by:currentUser.id,updated_at:new Date().toISOString()});if(error)throw error;await log('upsert','site_content',key);notify('Contenu enregistré.');}
-  page.querySelectorAll('[data-save-content]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{const section=b.dataset.saveContent;if(section==='hero'){await saveContent('hero_title',$('#edit-hero_title').value);await saveContent('hero_intro',$('#edit-hero_intro').value)}else if(section==='inspiration'){await saveContent('inspiration_intro',$('#edit-inspiration_intro').value);const arr=[0,1,2].map(i=>({title:$('#pillar-title-'+i).value,subtitle:$('#pillar-subtitle-'+i).value}));await saveContent('inspiration_pillars',arr)}else await saveContent('contact_intro',$('#edit-contact_intro').value);await render('content')}catch(e){notify(e.message)}finally{b.disabled=false}});
-  $('#ask-ai').onclick=async()=>{const prompt=$('#ai-prompt').value.trim(),target=$('#ai-target').value;if(!prompt){notify('Écris d’abord ce que tu souhaites demander à l’assistant.');return}const labels={hero_title:"Titre de l’accueil",hero_intro:"Présentation de l’accueil",inspiration_intro:"Texte Inspiration",contact_intro:"Texte Contact"};const current=$('#edit-'+target)?.value||'';const request="Tu es l’assistant éditorial du site français L’Oracle de l’Apollonienne. Écris en français naturel, élégant, clair et chaleureux, avec une inspiration hellénistique subtile. Évite les clichés et les formulations commerciales agressives.\n\nRubrique : "+labels[target]+"\nTexte actuel : "+(current||"(aucun texte saisi)")+"\n\nMa demande : "+prompt+"\n\nPropose directement une version prête à être utilisée. Ne prétends pas avoir enregistré ou publié quoi que ce soit.";const button=$('#ask-ai'),status=$('#ai-status');button.disabled=true;try{const chatWindow=window.open('https://chatgpt.com/','_blank');await navigator.clipboard.writeText(request);status.textContent='Demande copiée ! Dans ChatGPT, colle-la dans la conversation. Puis copie sa réponse et colle-la dans le champ ci-dessous.';notify('Demande copiée dans le presse-papiers.')}catch(e){status.textContent='Impossible de copier automatiquement. Autorise le presse-papiers dans ton navigateur ou copie manuellement ta demande.'}finally{button.disabled=false}};
-
-  $('#apply-ai').onclick=()=>{const target=$('#ai-target').value,value=$('#ai-result').value;if(!value.trim()){notify('Aucune proposition à appliquer.');return}const field=$('#edit-'+target);if(field){field.value=value;notify('Proposition placée dans le champ. Pense à enregistrer la rubrique.')}else notify('Cette rubrique nécessite une modification manuelle.')};
+   </div>`;
+  const frame=$('#site-preview'),field=$('#selected-text'),status=$('#selection-status');
+  const sendPreview=(key,value)=>frame.contentWindow?.postMessage({type:'olympe-preview-update',key,value},location.origin);
+  function choose(key,label,value){selectedKey=key;selectedValue=value;$('#selected-label').value=label;field.value=value;status.textContent='Élément sélectionné : '+label;}
+  window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data?.type==='olympe-selected'){choose(e.data.key,e.data.label,e.data.value)}});
+  $('#reload-preview').onclick=()=>{frame.src='/preview.html?refresh='+Date.now()};
+  $('#preview-change').onclick=()=>{drafts[selectedKey]=field.value;sendPreview(selectedKey,field.value);status.textContent='Aperçu mis à jour. Pense à publier quand tu es satisfait.'};
+  $('#ask-chatgpt').onclick=async()=>{const instruction=$('#ai-instruction').value.trim();if(!instruction){notify('Écris ce que tu souhaites demander à ChatGPT.');return}const request='Tu es l’assistant éditorial du site L’Oracle de l’Apollonienne. Réécris le texte ci-dessous en français naturel, élégant et chaleureux, avec une inspiration hellénistique subtile. Réponds uniquement avec le texte final.\n\nÉlément : '+labels[selectedKey]+'\nTexte actuel : '+field.value+'\n\nConsigne : '+instruction;try{window.open('https://chatgpt.com/','_blank');await navigator.clipboard.writeText(request);notify('Demande copiée. Colle-la dans ChatGPT, puis reporte sa réponse ici.')}catch(err){status.textContent='Autorise le presse-papiers ou copie manuellement le texte de ta demande.'}};
+  $('#publish-content').onclick=async()=>{const btn=$('#publish-content');btn.disabled=true;try{drafts[selectedKey]=field.value;for(const key of Object.keys(drafts)){if(!['hero_title','hero_intro','inspiration_intro','contact_intro','inspiration_pillars'].includes(key))continue;const {error}=await client.from('site_content').upsert({content_key:key,content_value:drafts[key],updated_by:currentUser.id,updated_at:new Date().toISOString()});if(error)throw error;}await log('publish','site_content',selectedKey);notify('Modifications publiées sur le site.');status.textContent='Publication enregistrée. Actualise le site public pour vérifier le résultat.';}catch(err){notify('Erreur : '+err.message)}finally{btn.disabled=false}};
+  if(frame.contentWindow)frame.addEventListener('load',()=>{for(const key of Object.keys(drafts)){if(typeof drafts[key]==='string')sendPreview(key,drafts[key])}});
+  $('#ai-instruction').value='';
  }
  async function activity(){const {data,error}=await client.from('activity_log').select('*').order('created_at',{ascending:false}).limit(100);if(error)throw error;page.innerHTML='<div class="panel"><h2>Historique des actions</h2>'+(data.length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>Action</th><th>Élément</th><th>Détails</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString('fr-FR')+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.entity_type)+' · '+esc(x.entity_id||'—')+'</td><td>'+esc(JSON.stringify(x.details))+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Aucune activité enregistrée.</div>')+'</div>'}
  $('#recoveryForm').addEventListener('submit',saveRecovery);window.__olympeRecoveryReady=true;
