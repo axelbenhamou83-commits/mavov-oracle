@@ -397,16 +397,49 @@ document.getElementById('copyBtn').addEventListener('click',async()=>{
 
 <script>
 (function(){
- const editable=[
-  ['hero_title','Titre principal','.hero h1'],
-  ['hero_intro','Présentation de l’accueil','.hero > div > p'],
-  ['inspiration_intro','Texte Inspiration','#univers .about-grid > div:first-child > .intro'],
-  ['contact_intro','Présentation Contact','#contact .intro']
- ];
- const css=document.createElement('style');css.textContent='.olympe-edit-hover{outline:2px dashed #c9a65d!important;outline-offset:5px;cursor:pointer!important}.olympe-edit-selected{outline:3px solid #c9a65d!important;outline-offset:5px}';document.head.append(css);
- document.addEventListener('mouseover',e=>{document.querySelectorAll('.olympe-edit-hover').forEach(x=>x.classList.remove('olympe-edit-hover'));const x=editable.find(v=>e.target.matches(v[2])||e.target.closest(v[2]));if(x)document.querySelector(x[2])?.classList.add('olympe-edit-hover')});
- document.addEventListener('click',e=>{const x=editable.find(v=>e.target.matches(v[2])||e.target.closest(v[2]));if(!x)return;e.preventDefault();e.stopPropagation();document.querySelectorAll('.olympe-edit-selected').forEach(n=>n.classList.remove('olympe-edit-selected'));const el=document.querySelector(x[2]);el.classList.add('olympe-edit-selected');parent.postMessage({type:'olympe-selected',key:x[0],label:x[1],value:el.innerText},location.origin)},true);
- addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='olympe-preview-update')return;const x=editable.find(v=>v[0]===e.data.key);if(x){const el=document.querySelector(x[2]);if(el)el.textContent=e.data.value}});
+ const blocked=new Set(['HTML','BODY','SCRIPT','STYLE','META','LINK','HEAD','NOSCRIPT']);
+ function selectorFor(el){
+  if(el.id)return '#'+CSS.escape(el.id);
+  const parts=[];let node=el;
+  while(node&&node.nodeType===1&&node!==document.body){
+   if(node.id){parts.unshift('#'+CSS.escape(node.id));break;}
+   let part=node.tagName.toLowerCase(),n=1,sib=node;
+   while((sib=sib.previousElementSibling))if(sib.tagName===node.tagName)n++;
+   part+=':nth-of-type('+n+')';parts.unshift(part);node=node.parentElement;
+  }
+  return parts.join(' > ');
+ }
+ function isVisible(el){const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'}
+ const css=document.createElement('style');css.textContent='.olympe-edit-hover{outline:2px dashed #c9a65d!important;outline-offset:3px;cursor:pointer!important}.olympe-edit-selected{outline:3px solid #c9a65d!important;outline-offset:3px}';document.head.append(css);
+ let selected=null;
+ document.addEventListener('mouseover',e=>{
+  document.querySelectorAll('.olympe-edit-hover').forEach(x=>x.classList.remove('olympe-edit-hover'));
+  const el=e.target instanceof Element?e.target:null;
+  if(el&&!blocked.has(el.tagName)&&isVisible(el))el.classList.add('olympe-edit-hover');
+ },true);
+ document.addEventListener('click',e=>{
+  const el=e.target instanceof Element?e.target:null;
+  if(!el)return;
+  const target=el.closest('img,a,button,h1,h2,h3,h4,h5,p,span,small,strong,em,li,div,section,article,header,footer');
+  if(!target||blocked.has(target.tagName)||!isVisible(target))return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  document.querySelectorAll('.olympe-edit-selected').forEach(n=>n.classList.remove('olympe-edit-selected'));
+  target.classList.add('olympe-edit-selected');selected=target;
+  const isImg=target.tagName==='IMG',link=target.tagName==='A'||!!target.closest('a');
+  const linkEl=target.tagName==='A'?target:target.closest('a');
+  parent.postMessage({type:'olympe-selected',selector:selectorFor(target),tag:target.tagName.toLowerCase(),
+   label:(target.innerText||target.alt||target.tagName).trim().replace(/\s+/g,' ').slice(0,70),
+   text:target.innerText||'',src:isImg?target.currentSrc||target.src:'',href:linkEl?.getAttribute('href')||'',
+   canText:!isImg&&!['INPUT','TEXTAREA','SELECT'].includes(target.tagName)&&!!(target.innerText||target.textContent).trim(),
+   canImage:isImg,canLink:!!linkEl},location.origin);
+ },true);
+ addEventListener('message',e=>{
+  if(e.origin!==location.origin||e.data?.type!=='olympe-preview-update')return;
+  const el=document.querySelector(e.data.selector);if(!el)return;
+  if(typeof e.data.text==='string')el.textContent=e.data.text;
+  if(typeof e.data.src==='string'&&el.tagName==='IMG')el.src=e.data.src;
+  if(typeof e.data.href==='string'){const a=el.tagName==='A'?el:el.closest('a');if(a)a.href=e.data.href}
+ });
  parent.postMessage({type:'olympe-preview-ready'},location.origin);
 })();
 </script>
