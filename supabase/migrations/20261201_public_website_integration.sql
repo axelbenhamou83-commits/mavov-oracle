@@ -28,7 +28,7 @@ as $$
   from public.availability_slots a
   where a.status = 'available'
     and a.slot_date >= greatest(coalesce(p_from, current_date), current_date)
-    and (a.slot_date + a.slot_time) > now()
+    and (a.slot_date + a.slot_time) > timezone('Europe/Paris', now())
   order by a.slot_date, a.slot_time;
 $$;
 
@@ -82,7 +82,7 @@ begin
   where id = p_slot_id
   for update;
   if not found or v_slot.status <> 'available'
-     or (v_slot.slot_date + v_slot.slot_time) <= now() then
+     or (v_slot.slot_date + v_slot.slot_time) <= timezone('Europe/Paris', now()) then
     raise exception 'Ce créneau vient d’être pris ou n’est plus disponible. Choisissez-en un autre.';
   end if;
 
