@@ -279,6 +279,20 @@ function renderCalendar(){
  services.forEach(service=>{
   const option=new Option(service.name+' — '+Number(service.price).toLocaleString('fr-FR')+' €',service.id);option.dataset.name=service.name;select.add(option);
   const card=[...document.querySelectorAll('#prestations .card,#packs .pack')].find(el=>el.querySelector('h3')?.textContent.trim()===service.name);
+  if(!card){
+   const container=document.querySelector('#prestations .cards');
+   if(container){
+    const article=document.createElement('article');article.className='card';article.dataset.dynamicService='true';
+    const top=document.createElement('div');top.className='card-top';
+    const heading=document.createElement('div'),h=document.createElement('h3');h.textContent=service.name;heading.append(h);
+    const meta=document.createElement('div');meta.className='meta';meta.textContent='Environ '+service.duration_minutes+' minutes';heading.append(meta);
+    const priceEl=document.createElement('div');priceEl.className='price';priceEl.textContent=Number(service.price).toLocaleString('fr-FR')+' €';top.append(heading,priceEl);
+    const tagsEl=document.createElement('div');tagsEl.className='tags';tagsEl.textContent=(service.keywords||[]).join(' · ').toUpperCase();
+    const descEl=document.createElement('p');descEl.className='desc';descEl.textContent=service.description||'';
+    const link=document.createElement('a');link.className='btn';link.href='#reservation';link.textContent='Choisir cette prestation';link.dataset.choice=service.name;
+    article.append(top,tagsEl,descEl,link);container.append(article);
+   }
+  }
   if(card){const price=card.querySelector('.price');if(price)price.textContent=Number(service.price).toLocaleString('fr-FR')+' €';
    const desc=card.querySelector('.desc, p');if(desc&&service.description)desc.textContent=service.description;
    const tags=card.querySelector('.tags');if(tags&&service.keywords?.length)tags.textContent=service.keywords.join(' · ').toUpperCase();
@@ -291,6 +305,18 @@ function renderCalendar(){
   if(typeof v==='string'){const targets={hero_title:document.querySelector('.hero h1'),hero_intro:document.querySelector('.hero p'),inspiration_intro:document.querySelector('#univers .intro'),contact_intro:document.querySelector('#contact .intro')};if(targets[item.content_key])targets[item.content_key].textContent=v;}
   if(item.content_key==='inspiration_pillars'&&Array.isArray(v)){const cols=document.querySelector('#univers .columns');if(cols){cols.replaceChildren();v.slice(0,3).forEach(entry=>{const d=document.createElement('div');d.className='pillar';d.append(document.createTextNode(String(entry.title||'')));const small=document.createElement('small');small.textContent=String(entry.subtitle||'');d.append(small);cols.append(d);});}}
  });
+ // Modifications visuelles publiées depuis Olympe (textes, images et liens).
+ const visualRow=(contentResult.data||[]).find(item=>item.content_key==='visual_edits');
+ if(visualRow&&Array.isArray(visualRow.content_value)){
+  visualRow.content_value.forEach(edit=>{
+   if(!edit||typeof edit.selector!=='string')return;
+   let el;try{el=document.querySelector(edit.selector)}catch(e){return}
+   if(!el)return;
+   if(typeof edit.text==='string')el.textContent=edit.text;
+   if(typeof edit.src==='string'&&el.tagName==='IMG')el.src=edit.src;
+   if(typeof edit.href==='string'){const a=el.tagName==='A'?el:el.closest('a');if(a)a.href=edit.href}
+  });
+ }
 }
 document.querySelectorAll('[data-choice]').forEach(link=>link.addEventListener('click',()=>{const choice=link.getAttribute('data-choice'),option=[...document.getElementById('prestation').options].find(o=>o.dataset.name===choice);if(option)document.getElementById('prestation').value=option.value;}));
 document.getElementById('calPrev').disabled=cal.view<=cal.min;
