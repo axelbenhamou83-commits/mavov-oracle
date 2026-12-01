@@ -44,8 +44,10 @@
  const queryParams = new URLSearchParams(window.location.search || '');
  const params = new URLSearchParams([...hashParams.entries(), ...queryParams.entries()]);
  const authType = params.get('type') || params.get('mode') || '';
- const excludedTypes = ['signup','invite','email_change','magiclink'];
+ const excludedTypes = ['signup','invite','email_change'];
  const hasRecoveryPayload = !!(params.get('access_token') || params.get('token_hash') || params.get('code'));
+ // A password-recovery email can be delivered with a magiclink-labelled token
+ // depending on the configured Supabase email template; accept it as a recovery callback.
  let recoveryMode = authType === 'recovery' || (hasRecoveryPayload && !excludedTypes.includes(authType));
  if (recoveryMode) showRecovery();
 
