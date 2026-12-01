@@ -145,9 +145,12 @@
       <div id="link-edit-wrap" class="hidden"><label>Adresse du lien</label><input id="selected-link" type="url" placeholder="https://..."></div>
       <button class="btn" id="preview-change" type="button" style="width:100%;margin-top:12px">Appliquer dans l’aperçu</button>
       <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:16px">
-       <strong>Assistant ChatGPT</strong><p class="muted">Demande une réécriture ou une idée. La demande est copiée pour être collée dans ChatGPT.</p>
+       <strong>Assistant ChatGPT</strong><p class="muted">Prépare une demande à partir de l’élément sélectionné, copie-la, puis ouvre ChatGPT pour obtenir une proposition. Aucun compte API ni frais supplémentaires ne sont nécessaires.</p>
        <textarea id="ai-instruction" placeholder="Ex. Rends ce texte plus poétique et élégant." style="min-height:85px"></textarea>
-       <button class="btn secondary" id="ask-chatgpt" type="button" style="width:100%;margin-top:8px">Demander à ChatGPT</button>
+       <button class="btn secondary" id="ask-chatgpt" type="button" style="width:100%;margin-top:8px">Préparer et copier ma demande</button>
+       <textarea id="ai-prompt" readonly placeholder="Ta demande apparaîtra ici. Tu pourras aussi la copier manuellement." style="min-height:125px;margin-top:8px"></textarea>
+       <a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">Ouvrir ChatGPT</a>
+       <p class="muted" id="ai-status" style="font-size:12px">1. Sélectionne un élément. 2. Prépare et copie la demande. 3. Ouvre ChatGPT et colle-la.</p>
       </div>
       <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:16px">
        <button class="btn" id="publish-content" type="button" style="width:100%">Publier les modifications</button>
@@ -183,10 +186,15 @@
    status.textContent='Modification appliquée à l’aperçu. Elle n’est pas encore publiée.';
   };
   $('#ask-chatgpt').onclick=async()=>{
-   if(!selected){notify('Sélectionne d’abord un élément.');return}
+   if(!selected){notify('Sélectionne d’abord un élément dans l’aperçu.');return}
    const instruction=$('#ai-instruction').value.trim();if(!instruction){notify('Écris ce que tu souhaites demander à ChatGPT.');return}
-   const request='Tu es l’assistant éditorial du site L’Oracle de l’Apollonienne. Réponds uniquement avec la proposition finale, en français naturel, élégant et chaleureux.\n\nÉlément : '+selected.label+'\nContenu actuel : '+(selected.text||selected.src||selected.href||'')+'\n\nConsigne : '+instruction;
-   try{window.open('https://chatgpt.com/','_blank');await navigator.clipboard.writeText(request);notify('Demande copiée. Colle-la dans ChatGPT, puis reporte sa réponse dans le champ correspondant.')}catch(err){notify('Autorise le presse-papiers pour copier la demande.')}
+   const request='Tu es l’assistant éditorial du site L’Oracle de l’Apollonienne. Réponds uniquement avec la proposition finale, en français naturel, élégant et chaleureux.\\n\\nÉlément : '+selected.label+'\\nContenu actuel : '+(selected.text||selected.src||selected.href||'')+'\\n\\nConsigne : '+instruction+'\\n\\nDonne uniquement le contenu final, sans guillemets ni explication.';
+   const promptField=$('#ai-prompt');promptField.value=request;promptField.focus();promptField.select();
+   let copied=false;
+   try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(request);copied=true}}catch(err){}
+   if(!copied){try{copied=document.execCommand('copy')}catch(err){}}
+   $('#ai-status').textContent=copied?'Demande copiée ! Ouvre ChatGPT, colle-la, puis reporte sa réponse dans le champ de modification.':'La demande est prête ci-dessus. Si elle n’est pas copiée automatiquement, maintiens le doigt dans le texte et choisis Copier.';
+   notify(copied?'Demande copiée. Ouvre ChatGPT et colle-la.':'Demande prête : copie le texte affiché ci-dessus.');
   };
   $('#publish-content').onclick=async()=>{
    const btn=$('#publish-content');btn.disabled=true;
