@@ -372,7 +372,7 @@ document.getElementById('bookingForm').addEventListener('submit',async e=>{
  submit.disabled=false;submit.textContent='Envoyer ma demande';
  if(error){console.error(error);result.textContent=error.message||'La demande n’a pas pu être envoyée. Veuillez réessayer.';result.style.display='block';await loadDispo();return;}
  const chosen=cal.dispo.get(date).slots.find(s=>s.id===slotId);
- recap='DEMANDE DE RÉSERVATION — L\'Oracle de l\'Apollonienne\\n\\nNom : '+f.get('nom')+'\\nE-mail : '+f.get('email')+'\\nPrestation : '+document.getElementById('prestation').selectedOptions[0]?.textContent+'\\nJour souhaité : '+date+' ('+longDate(date)+')\\nHoraire : '+(chosen?.label||'')+'\\nQuestion/précisions : '+(f.get('message')||'Aucune précision');
+ recap='DEMANDE DE RÉSERVATION — L\'Oracle de l\'Apollonienne\n\nNom : '+f.get('nom')+'\nE-mail : '+f.get('email')+'\nPrestation : '+document.getElementById('prestation').selectedOptions[0]?.textContent+'\nJour souhaité : '+date+' ('+longDate(date)+')\nHoraire : '+(chosen?.label||'')+'\nQuestion/précisions : '+(f.get('message')||'Aucune précision');
  result.textContent='Votre demande a bien été transmise à L’Oracle de l’Apollonienne. Elle est en attente de confirmation personnelle ; aucun rendez-vous n’est confirmé à ce stade. Référence : '+(data?.reservation_id||'enregistrée');
  result.style.display='block';document.getElementById('copyWrap').hidden=false;form.reset();clearDate();await loadDispo();
 });
