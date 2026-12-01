@@ -29,12 +29,15 @@ Deno.serve(async (req) => {
     if (!token) return json({ error: "Connexion requise." }, 401);
 
     const url = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const publicKey = req.headers.get("apikey") || Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
     const groqKey = Deno.env.get("GROQ_API_KEY");
-    if (!url || !serviceKey) return json({ error: "Configuration Supabase manquante." }, 500);
+    if (!url || !publicKey) return json({ error: "Configuration Supabase manquante." }, 500);
 
-    const db = createClient(url, serviceKey, { auth: { persistSession: false } });
-    const { data: userData, error: userError } = await db.auth.getUser(token);
+    const db = createClient(url, publicKey, {
+      auth: { persistSession: false },
+      global: { headers: { Authorization: "Bearer " + token } }
+    });
+    const { data: userData, error: userError } = await db.auth.getUser();
     if (userError || !userData.user) return json({ error: "Session invalide." }, 401);
     const { data: admin, error: adminError } = await db.from("admin_users").select("user_id").eq("user_id", userData.user.id).maybeSingle();
     if (adminError || !admin) return json({ error: "Accès administrateur refusé." }, 403);
