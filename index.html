@@ -218,7 +218,7 @@ document.querySelectorAll('[data-choice]').forEach(link=>link.addEventListener('
  const found=options.find(o=>o.textContent.startsWith(choice+' —')||o.textContent===choice);
  if(found) select.value=found.value;
 }));
-// ——— Calendrier des disponibilités (Google Sheets via /api/disponibilites) ———
+// Calendrier des disponibilités synchronisé avec Olympe via Supabase.
 const ISO_RE=/^\d{4}-\d{2}-\d{2}$/;
 const fmtMonth=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
 const fmtLong=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
