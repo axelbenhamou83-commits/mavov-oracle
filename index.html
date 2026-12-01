@@ -268,10 +268,7 @@ function applyMoments(slots){
  momentSelect.value=list.some(s=>s.id===current)?current:'';
 }
 function shiftMonth(key,delta){const [y,m]=key.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+delta,1));return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth()+1)}`;}
-function renderCalendar(){
- const [y,m]=cal.view.split('-').map(Number);
- document.getElementById('calTitle').textContent=fmtMonth.format(new Date(Date.UTC(y,m-1,1)));
- async function loadPublicServicesAndContent(){
+async function loadPublicServicesAndContent(){
  const [servicesResult,contentResult]=await Promise.all([supabaseClient.rpc('get_public_services'),supabaseClient.rpc('get_public_site_content')]);
  if(servicesResult.error)throw servicesResult.error;
  const services=servicesResult.data||[],select=document.getElementById('prestation'),oldName=select.value;
@@ -318,6 +315,10 @@ function renderCalendar(){
   });
  }
 }
+function renderCalendar(){
+ const [y,m]=cal.view.split('-').map(Number);
+ document.getElementById('calTitle').textContent=fmtMonth.format(new Date(Date.UTC(y,m-1,1)));
+
 document.querySelectorAll('[data-choice]').forEach(link=>link.addEventListener('click',()=>{const choice=link.getAttribute('data-choice'),option=[...document.getElementById('prestation').options].find(o=>o.dataset.name===choice);if(option)document.getElementById('prestation').value=option.value;}));
 document.getElementById('calPrev').disabled=cal.view<=cal.min;
  document.getElementById('calNext').disabled=cal.view>=cal.max;
