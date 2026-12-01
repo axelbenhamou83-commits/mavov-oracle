@@ -19,7 +19,7 @@
 (() => {
  const SUPABASE_URL='https://wjiqnaiwqtnqnayovzei.supabase.co';
  const SUPABASE_KEY='sb_publishable_vCSq_ZGk10YQ9KubDEUbcg_XobpqaP7';
- const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}});
  const $=s=>document.querySelector(s); const page=$('#page'); let currentUser=null, currentPage='dashboard';
  const titles={dashboard:'Tableau de bord',reservations:'Réservations',calendar:'Disponibilités',services:'Prestations',content:'Contenu du site',activity:'Journal d’activité'};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -46,8 +46,8 @@
  const authType = params.get('type') || params.get('mode') || '';
  const excludedTypes = ['signup','invite','email_change'];
  const hasRecoveryPayload = !!(params.get('access_token') || params.get('token_hash') || params.get('code'));
- // A password-recovery email can be delivered with a magiclink-labelled token
- // depending on the configured Supabase email template; accept it as a recovery callback.
+ // Keep the URL fragment intact (detectSessionInUrl:false above), then handle the callback here.
+ // A recovery link may carry no `type`, or may be labelled `magiclink` by a custom email template.
  let recoveryMode = authType === 'recovery' || (hasRecoveryPayload && !excludedTypes.includes(authType));
  if (recoveryMode) showRecovery();
 
