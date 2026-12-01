@@ -60,40 +60,81 @@
   if(error)throw error;
   const values=Object.fromEntries((data||[]).map(x=>[x.content_key,x.content_value]));
   const labels={hero_title:'Titre principal',hero_intro:'Présentation de l’accueil',inspiration_intro:'Texte Inspiration',contact_intro:'Présentation Contact'};
-  let selectedKey='hero_title',selectedValue=typeof values.hero_title==='string'?values.hero_title:'',drafts={...values};
+  let selected=null, drafts=Array.isArray(values.visual_edits)?[...values.visual_edits]:[];
   page.innerHTML=`
-   <div class="panel"><h2>Modifier le site</h2><p class="muted">Clique directement sur un texte dans l’aperçu. Il apparaîtra à droite pour être modifié ou retravaillé avec ChatGPT.</p>
-    <div style="display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:16px;align-items:start">
-     <div><div class="row" style="justify-content:space-between"><strong>Aperçu du site</strong><button class="btn secondary" id="reload-preview" type="button">Actualiser l’aperçu</button></div>
+   <div class="panel"><h2>Éditeur visuel</h2><p class="muted">Clique sur n’importe quel élément de l’aperçu pour le sélectionner. Tu peux modifier son texte, son image ou son lien, puis publier quand tu es prêt.</p>
+    <div class="visual-editor" style="display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:16px;align-items:start">
+     <div><div class="row"><strong>Aperçu du site</strong><button class="btn secondary" id="reload-preview" type="button">Actualiser</button></div>
       <iframe id="site-preview" title="Aperçu du site public" src="/preview.html" style="width:100%;height:780px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:10px"></iframe>
      </div>
      <div>
-      <div class="notice" id="selection-status">Clique sur un texte dans l’aperçu pour le sélectionner.</div>
-      <label>Élément sélectionné</label><input id="selected-label" value="Titre principal" readonly>
-      <label>Modifier le texte</label><textarea id="selected-text" style="min-height:180px"></textarea>
-      <button class="btn" id="preview-change" type="button" style="width:100%;margin-top:10px">Voir le résultat dans l’aperçu</button>
+      <div class="notice" id="selection-status">Clique sur un élément dans l’aperçu pour commencer.</div>
+      <label>Élément sélectionné</label><input id="selected-label" readonly placeholder="Aucun élément sélectionné">
+      <div id="text-edit-wrap"><label>Texte</label><textarea id="selected-text" style="min-height:130px"></textarea></div>
+      <div id="image-edit-wrap" class="hidden"><label>Adresse de l’image</label><input id="selected-image" type="url" placeholder="https://..."></div>
+      <div id="link-edit-wrap" class="hidden"><label>Adresse du lien</label><input id="selected-link" type="url" placeholder="https://..."></div>
+      <button class="btn" id="preview-change" type="button" style="width:100%;margin-top:12px">Appliquer dans l’aperçu</button>
       <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:16px">
-       <strong>Besoin d’aide ?</strong><p class="muted">Demande à ChatGPT de réécrire ce texte. La demande sera copiée automatiquement.</p>
-       <textarea id="ai-instruction" placeholder="Ex. Rends ce texte plus poétique, élégant et inspiré de la Grèce antique." style="min-height:90px"></textarea>
+       <strong>Assistant ChatGPT</strong><p class="muted">Demande une réécriture ou une idée. La demande est copiée pour être collée dans ChatGPT.</p>
+       <textarea id="ai-instruction" placeholder="Ex. Rends ce texte plus poétique et élégant." style="min-height:85px"></textarea>
        <button class="btn secondary" id="ask-chatgpt" type="button" style="width:100%;margin-top:8px">Demander à ChatGPT</button>
       </div>
       <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:16px">
        <button class="btn" id="publish-content" type="button" style="width:100%">Publier les modifications</button>
-       <p class="muted" style="font-size:12px">Rien n’est publié avant ce bouton. Les changements sont enregistrés sur le site public après confirmation.</p>
+       <p class="muted" style="font-size:12px">Les changements restent en aperçu jusqu’à la publication.</p>
       </div>
      </div>
     </div>
    </div>`;
-  const frame=$('#site-preview'),field=$('#selected-text'),status=$('#selection-status');
-  const sendPreview=(key,value)=>frame.contentWindow?.postMessage({type:'olympe-preview-update',key,value},location.origin);
-  function choose(key,label,value){selectedKey=key;selectedValue=value;$('#selected-label').value=label;field.value=value;status.textContent='Élément sélectionné : '+label;}
-  window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data?.type==='olympe-selected'){choose(e.data.key,e.data.label,e.data.value)}});
+  const frame=$('#site-preview'),status=$('#selection-status'),textField=$('#selected-text'),imageField=$('#selected-image'),linkField=$('#selected-link');
+  const send=(payload)=>frame.contentWindow?.postMessage({type:'olympe-preview-update',...payload},location.origin);
+  function choose(data){
+   selected=data;
+   $('#selected-label').value=data.label||'Élément de la page';
+   textField.value=data.text||'';
+   imageField.value=data.src||'';
+   linkField.value=data.href||'';
+   $('#text-edit-wrap').classList.toggle('hidden',!data.canText);
+   $('#image-edit-wrap').classList.toggle('hidden',!data.canImage);
+   $('#link-edit-wrap').classList.toggle('hidden',!data.canLink);
+   status.textContent='Sélectionné : '+(data.label||data.tag||'élément')+'.';
+  }
+  window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data?.type==='olympe-selected')choose(e.data)});
   $('#reload-preview').onclick=()=>{frame.src='/preview.html?refresh='+Date.now()};
-  $('#preview-change').onclick=()=>{drafts[selectedKey]=field.value;sendPreview(selectedKey,field.value);status.textContent='Aperçu mis à jour. Pense à publier quand tu es satisfait.'};
-  $('#ask-chatgpt').onclick=async()=>{const instruction=$('#ai-instruction').value.trim();if(!instruction){notify('Écris ce que tu souhaites demander à ChatGPT.');return}const request='Tu es l’assistant éditorial du site L’Oracle de l’Apollonienne. Réécris le texte ci-dessous en français naturel, élégant et chaleureux, avec une inspiration hellénistique subtile. Réponds uniquement avec le texte final.\n\nÉlément : '+labels[selectedKey]+'\nTexte actuel : '+field.value+'\n\nConsigne : '+instruction;try{window.open('https://chatgpt.com/','_blank');await navigator.clipboard.writeText(request);notify('Demande copiée. Colle-la dans ChatGPT, puis reporte sa réponse ici.')}catch(err){status.textContent='Autorise le presse-papiers ou copie manuellement le texte de ta demande.'}};
-  $('#publish-content').onclick=async()=>{const btn=$('#publish-content');btn.disabled=true;try{drafts[selectedKey]=field.value;for(const key of Object.keys(drafts)){if(!['hero_title','hero_intro','inspiration_intro','contact_intro','inspiration_pillars'].includes(key))continue;const {error}=await client.from('site_content').upsert({content_key:key,content_value:drafts[key],updated_by:currentUser.id,updated_at:new Date().toISOString()});if(error)throw error;}await log('publish','site_content',selectedKey);notify('Modifications publiées sur le site.');status.textContent='Publication enregistrée. Actualise le site public pour vérifier le résultat.';}catch(err){notify('Erreur : '+err.message)}finally{btn.disabled=false}};
-  if(frame.contentWindow)frame.addEventListener('load',()=>{for(const key of Object.keys(drafts)){if(typeof drafts[key]==='string')sendPreview(key,drafts[key])}});
-  $('#ai-instruction').value='';
+  $('#preview-change').onclick=()=>{
+   if(!selected){notify('Sélectionne d’abord un élément dans l’aperçu.');return}
+   const edit={selector:selected.selector,tag:selected.tag,label:selected.label};
+   if(selected.canText)edit.text=textField.value;
+   if(selected.canImage)edit.src=imageField.value.trim();
+   if(selected.canLink)edit.href=linkField.value.trim();
+   const idx=drafts.findIndex(x=>x.selector===edit.selector);
+   if(idx>=0)drafts[idx]={...drafts[idx],...edit};else drafts.push(edit);
+   send({selector:edit.selector,text:edit.text,src:edit.src,href:edit.href});
+   status.textContent='Modification appliquée à l’aperçu. Elle n’est pas encore publiée.';
+  };
+  $('#ask-chatgpt').onclick=async()=>{
+   if(!selected){notify('Sélectionne d’abord un élément.');return}
+   const instruction=$('#ai-instruction').value.trim();if(!instruction){notify('Écris ce que tu souhaites demander à ChatGPT.');return}
+   const request='Tu es l’assistant éditorial du site L’Oracle de l’Apollonienne. Réponds uniquement avec la proposition finale, en français naturel, élégant et chaleureux.\n\nÉlément : '+selected.label+'\nContenu actuel : '+(selected.text||selected.src||selected.href||'')+'\n\nConsigne : '+instruction;
+   try{window.open('https://chatgpt.com/','_blank');await navigator.clipboard.writeText(request);notify('Demande copiée. Colle-la dans ChatGPT, puis reporte sa réponse dans le champ correspondant.')}catch(err){notify('Autorise le presse-papiers pour copier la demande.')}
+  };
+  $('#publish-content').onclick=async()=>{
+   const btn=$('#publish-content');btn.disabled=true;
+   try{
+    if(selected){
+     const edit={selector:selected.selector,tag:selected.tag,label:selected.label};
+     if(selected.canText)edit.text=textField.value;
+     if(selected.canImage)edit.src=imageField.value.trim();
+     if(selected.canLink)edit.href=linkField.value.trim();
+     const idx=drafts.findIndex(x=>x.selector===edit.selector);
+     if(idx>=0)drafts[idx]={...drafts[idx],...edit};else drafts.push(edit);
+    }
+    const {error}=await client.from('site_content').upsert({content_key:'visual_edits',content_value:drafts,updated_by:currentUser.id,updated_at:new Date().toISOString()});
+    if(error)throw error;
+    await log('publish','site_content','visual_edits',{count:drafts.length});
+    notify('Modifications publiées sur le site.');status.textContent='Publication enregistrée. Vérifie le site public.';
+   }catch(err){notify('Erreur : '+err.message)}finally{btn.disabled=false}
+  };
  }
  async function activity(){const {data,error}=await client.from('activity_log').select('*').order('created_at',{ascending:false}).limit(100);if(error)throw error;page.innerHTML='<div class="panel"><h2>Historique des actions</h2>'+(data.length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>Action</th><th>Élément</th><th>Détails</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString('fr-FR')+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.entity_type)+' · '+esc(x.entity_id||'—')+'</td><td>'+esc(JSON.stringify(x.details))+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Aucune activité enregistrée.</div>')+'</div>'}
  $('#recoveryForm').addEventListener('submit',saveRecovery);window.__olympeRecoveryReady=true;
