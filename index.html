@@ -75,6 +75,7 @@ footer .brand{font-size:1rem}
 footer p{font: .78rem/1.6 Arial,sans-serif;color:var(--muet);max-width:700px;margin:12px auto}
 @media(max-width:760px){.links{gap:12px;font-size:.75rem}.cards{grid-template-columns:1fr}.packs{grid-template-columns:1fr}.about-grid{grid-template-columns:1fr}.hero{min-height:500px}form{grid-template-columns:1fr}.field.full,.form-note,.form-result{grid-column:1}.nav-inner{align-items:flex-start;flex-direction:column}.section{padding:48px 18px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header class="nav">
@@ -133,11 +134,11 @@ footer p{font: .78rem/1.6 Arial,sans-serif;color:var(--muet);max-width:700px;mar
    <div class="field"><label for="nom">Nom et prénom</label><input id="nom" name="nom" autocomplete="name" required placeholder="Votre nom"></div>
    <div class="field"><label for="email">Adresse e-mail</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="vous@exemple.fr"></div>
    <div class="field full"><label for="prestation">Prestation souhaitée</label><select id="prestation" name="prestation" required><option value="">Sélectionner une prestation</option><option>Le Soleil — 20 €</option><option>La Flèche — 25 €</option><option>L'Œil Divin — 25 €</option><option>Le Trépied — 30 €</option><option>La Source Castalie — 30 €</option><option>La Lyre — 40 €</option><option>Pack du 7ème Jour — 60 €</option><option>Pack Pleine Lune — 50 €</option><option>Pack Nouvelle Lune — 60 €</option></select></div>
-   <div class="field"><label for="date">Date ou période souhaitée</label><input id="date" name="date" placeholder="Ex. : en semaine, le soir…"></div>
-   <div class="field"><label for="horaire">Disponibilité horaire</label><input id="horaire" name="horaire" placeholder="Ex. : après 18 h"></div>
+   <div class="field"><label for="date">Date disponible</label><input id="date" name="date" type="date" required></div>
+   <div class="field"><label for="horaire">Créneau horaire</label><select id="horaire" name="slot_id" required disabled><option value="">Choisissez d'abord une date</option></select></div>
    <div class="field full"><label for="message">Votre question ou quelques précisions (facultatif)</label><textarea id="message" name="message" placeholder="Vous pouvez préciser le sujet de votre demande…"></textarea></div>
    <p class="form-note">Cette version du site prépare votre demande mais ne l'envoie pas encore : le lien WhatsApp sera ajouté lorsque vous souhaiterez l'intégrer. Aucun paiement n'est demandé à cette étape. Les packs événements nécessitent une prise de contact privée pour planifier la guidance.</p>
-   <div class="field full"><button class="btn" type="submit">Préparer ma demande</button></div>
+   <div class="field full"><button class="btn" type="submit">Envoyer ma demande de réservation</button></div>
    <div class="form-result" id="result" role="status" aria-live="polite"></div>
    <div class="field full" id="copyWrap" hidden><button class="btn secondary" id="copyBtn" type="button">Copier le récapitulatif</button></div>
   </form>
@@ -155,26 +156,118 @@ footer p{font: .78rem/1.6 Arial,sans-serif;color:var(--muet);max-width:700px;mar
 </footer>
 <script>
 document.getElementById('year').textContent=new Date().getFullYear();
+
+const SUPABASE_URL='https://wjiqnaiwqtnqnayovzei.supabase.co';
+const SUPABASE_KEY='sb_publishable_vCSq_ZGk10YQ9KubDEUbcg_XobpqaP7';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const form=document.getElementById('bookingForm');
+const serviceSelect=document.getElementById('prestation');
+const dateInput=document.getElementById('date');
+const timeSelect=document.getElementById('horaire');
+const result=document.getElementById('result');
+const submitButton=form.querySelector('button[type="submit"]');
+let availableSlots=[];
+
+function localDateString(){
+ const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+dateInput.min=localDateString();
+
+async function loadPublicData(){
+ const [servicesResult,contentResult]=await Promise.all([
+  supabaseClient.rpc('get_public_services'),
+  supabaseClient.rpc('get_public_site_content')
+ ]);
+ if(servicesResult.error) throw servicesResult.error;
+ const services=servicesResult.data||[];
+ const selectedName=serviceSelect.value;
+ serviceSelect.innerHTML='<option value="">Sélectionner une prestation</option>';
+ services.forEach(s=>{
+  const option=document.createElement('option');
+  option.value=s.id; option.textContent=s.name+' — '+Number(s.price).toLocaleString('fr-FR')+' €';
+  option.dataset.name=s.name; serviceSelect.appendChild(option);
+  const card=[...document.querySelectorAll('#prestations .card,#packs .pack')].find(el=>el.querySelector('h3')?.textContent.trim()===s.name);
+  if(card){
+   const price=card.querySelector('.price'); if(price) price.textContent=Number(s.price).toLocaleString('fr-FR')+' €';
+   const desc=card.querySelector('.desc, p'); if(desc && s.description) desc.textContent=s.description;
+   const tags=card.querySelector('.tags'); if(tags && s.keywords?.length) tags.textContent=s.keywords.join(' · ').toUpperCase();
+   const meta=card.querySelector('.meta'); if(meta) meta.textContent=(s.duration_minutes||45)+' minutes environ';
+  }
+ });
+ document.querySelectorAll('#prestations .card,#packs .pack').forEach(card=>{
+  const name=card.querySelector('h3')?.textContent.trim();
+  if(name) card.hidden=!services.some(s=>s.name===name);
+ });
+ if(selectedName) serviceSelect.value=selectedName;
+ if(!services.length) serviceSelect.innerHTML='<option value="">Aucune prestation disponible actuellement</option>';
+ if(contentResult.error) throw contentResult.error;
+ (contentResult.data||[]).forEach(item=>{
+  const value=item.content_value;
+  if(typeof value==='string'){
+   const targets={hero_intro:document.querySelector('.hero p'),inspiration_intro:document.querySelector('#univers .intro'),contact_intro:document.querySelector('#contact .intro')};
+   if(targets[item.content_key]) targets[item.content_key].textContent=value;
+   if(item.content_key==='hero_title' && value) document.querySelector('.hero h1').textContent=value;
+  }
+  if(item.content_key==='inspiration_pillars' && Array.isArray(value)){
+   const cols=document.querySelector('#univers .columns');
+   if(cols){cols.replaceChildren();value.slice(0,3).forEach(entry=>{
+    const div=document.createElement('div');div.className='pillar';
+    div.append(document.createTextNode(String(entry.title||'')));
+    const small=document.createElement('small');small.textContent=String(entry.subtitle||'');div.append(small);cols.append(div);
+   })}
+  }
+ });
+}
+
+async function loadSlots(){
+ timeSelect.disabled=true;timeSelect.innerHTML='<option value="">Chargement des créneaux…</option>';
+ if(!dateInput.value){timeSelect.innerHTML='<option value="">Choisissez d’abord une date</option>';return}
+ const {data,error}=await supabaseClient.rpc('get_public_availability',{p_from:dateInput.value});
+ if(error){timeSelect.innerHTML='<option value="">Disponibilités indisponibles</option>';result.textContent='Impossible de charger les disponibilités. Réessayez dans un instant.';result.style.display='block';return}
+ availableSlots=(data||[]).filter(s=>s.slot_date===dateInput.value);
+ timeSelect.innerHTML='<option value="">Sélectionner une heure</option>';
+ availableSlots.forEach(slot=>{
+  const option=document.createElement('option');option.value=slot.id;
+  option.textContent=String(slot.slot_time).slice(0,5);timeSelect.appendChild(option);
+ });
+ if(!availableSlots.length) timeSelect.innerHTML='<option value="">Aucun créneau disponible à cette date</option>';
+ timeSelect.disabled=availableSlots.length===0;
+}
+dateInput.addEventListener('change',loadSlots);
 document.querySelectorAll('[data-choice]').forEach(link=>link.addEventListener('click',()=>{
  const choice=link.getAttribute('data-choice');
- const select=document.getElementById('prestation');
- const options=[...select.options];
- const found=options.find(o=>o.textContent.startsWith(choice+' —')||o.textContent===choice);
- if(found) select.value=found.value;
+ const option=[...serviceSelect.options].find(o=>o.dataset.name===choice);
+ if(option) serviceSelect.value=option.value;
 }));
-let recap='';
-document.getElementById('bookingForm').addEventListener('submit',e=>{
- e.preventDefault();
- const f=new FormData(e.currentTarget);
- recap=`DEMANDE DE RÉSERVATION — MAVOV_ORACLE\n\nNom : ${f.get('nom')}\nE-mail : ${f.get('email')}\nPrestation : ${f.get('prestation')}\nDate/période : ${f.get('date')||'Non précisée'}\nDisponibilité : ${f.get('horaire')||'Non précisée'}\nQuestion/précisions : ${f.get('message')||'Aucune précision'}`;
- const result=document.getElementById('result');
- result.textContent='Votre récapitulatif est prêt. Copiez-le pour le conserver et le transmettre lorsque le contact WhatsApp sera ajouté. Votre demande n’a pas encore été envoyée et aucun rendez-vous n’est confirmé.';
- result.style.display='block';
- document.getElementById('copyWrap').hidden=false;
+
+form.addEventListener('submit',async e=>{
+ e.preventDefault(); result.style.display='none';
+ if(!form.reportValidity()) return;
+ if(!timeSelect.value){result.textContent='Choisissez un créneau horaire disponible.';result.style.display='block';return}
+ submitButton.disabled=true;submitButton.textContent='Envoi en cours…';
+ const payload={
+  p_customer_name:document.getElementById('nom').value.trim(),
+  p_customer_email:document.getElementById('email').value.trim(),
+  p_service_id:serviceSelect.value,
+  p_slot_id:timeSelect.value,
+  p_message:document.getElementById('message').value.trim()
+ };
+ const {data,error}=await supabaseClient.rpc('create_public_reservation',payload);
+ submitButton.disabled=false;submitButton.textContent='Envoyer ma demande de réservation';
+ if(error){
+  result.textContent=error.message||'La demande n’a pas pu être envoyée. Vérifiez le créneau et réessayez.';
+  result.style.display='block';await loadSlots();return;
+ }
+ result.textContent='Votre demande a bien été transmise. Elle est en attente de confirmation personnelle : aucun rendez-vous n’est confirmé à ce stade. Référence : '+data.reservation_id;
+ result.style.display='block';form.reset();dateInput.min=localDateString();
+ timeSelect.disabled=true;timeSelect.innerHTML='<option value="">Choisissez d’abord une date</option>';
+ await loadSlotsIfDateCleared();
 });
-document.getElementById('copyBtn').addEventListener('click',async()=>{
- try{await navigator.clipboard.writeText(recap);document.getElementById('copyBtn').textContent='Récapitulatif copié';}
- catch(err){const area=document.createElement('textarea');area.value=recap;document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();document.getElementById('copyBtn').textContent='Récapitulatif copié';}
+async function loadSlotsIfDateCleared(){availableSlots=[];}
+loadPublicData().catch(error=>{
+ console.error('Erreur de chargement du site depuis Olympe/Supabase:',error);
+ result.textContent='Les informations de réservation sont temporairement indisponibles. Merci de réessayer plus tard.';
+ result.style.display='block';
 });
 </script>
 </body>
