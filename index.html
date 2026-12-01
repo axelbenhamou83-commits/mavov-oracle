@@ -211,6 +211,19 @@ document.getElementById('year').textContent=new Date().getFullYear();
 const SUPABASE_URL='https://wjiqnaiwqtnqnayovzei.supabase.co';
 const SUPABASE_KEY='sb_publishable_vCSq_ZGk10YQ9KubDEUbcg_XobpqaP7';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+// Diagnostic temporaire, activé uniquement avec ?debug=olympe.
+const OLYMPE_DEBUG=new URLSearchParams(location.search).get('debug')==='olympe';
+let olympeDebugPanel=null;
+function olympeDebug(message){
+ if(!OLYMPE_DEBUG)return;
+ if(!olympeDebugPanel){
+  olympeDebugPanel=document.createElement('pre');
+  olympeDebugPanel.id='olympe-debug-panel';
+  olympeDebugPanel.style.cssText='position:fixed;z-index:99999;left:8px;right:8px;bottom:8px;max-height:42vh;overflow:auto;margin:0;padding:12px;background:#111;color:#b8f7c5;border:2px solid #b8f7c5;border-radius:8px;font:12px/1.5 monospace;white-space:pre-wrap';
+  document.body.appendChild(olympeDebugPanel);
+ }
+ olympeDebugPanel.textContent+='\\n'+new Date().toLocaleTimeString('fr-FR')+' — '+message;
+}
 document.querySelectorAll('[data-choice]').forEach(link=>link.addEventListener('click',()=>{
  const choice=link.getAttribute('data-choice');
  const select=document.getElementById('prestation');
@@ -269,7 +282,9 @@ function applyMoments(slots){
 }
 function shiftMonth(key,delta){const [y,m]=key.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+delta,1));return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth()+1)}`;}
 async function loadPublicServicesAndContent(){
+ olympeDebug('Démarrage du chargement Supabase.');
  const [servicesResult,contentResult]=await Promise.all([supabaseClient.rpc('get_public_services'),supabaseClient.rpc('get_public_site_content')]);
+ olympeDebug('Réponse RPC — services: '+(servicesResult.error?'ERREUR '+servicesResult.error.message:(servicesResult.data||[]).length)+' ; contenus: '+(contentResult.error?'ERREUR '+contentResult.error.message:(contentResult.data||[]).length));
  if(servicesResult.error)throw servicesResult.error;
  const services=servicesResult.data||[],select=document.getElementById('prestation'),oldName=select.value;
  select.replaceChildren(new Option('Sélectionner une prestation',''));
@@ -304,15 +319,20 @@ async function loadPublicServicesAndContent(){
  });
  // Modifications visuelles publiées depuis Olympe (textes, images et liens).
  const visualRow=(contentResult.data||[]).find(item=>item.content_key==='visual_edits');
- if(visualRow&&Array.isArray(visualRow.content_value)){
+ if(!visualRow)olympeDebug('Aucune ligne visual_edits dans get_public_site_content.');
+ else if(!Array.isArray(visualRow.content_value))olympeDebug('visual_edits existe mais content_value n’est pas un tableau.');
+ else{
+  let applied=0,missing=0,invalid=0;
   visualRow.content_value.forEach(edit=>{
-   if(!edit||typeof edit.selector!=='string')return;
-   let el;try{el=document.querySelector(edit.selector)}catch(e){return}
-   if(!el)return;
+   if(!edit||typeof edit.selector!=='string'){invalid++;return;}
+   let el;try{el=document.querySelector(edit.selector)}catch(e){invalid++;return}
+   if(!el){missing++;olympeDebug('Sélecteur introuvable : '+edit.selector);return}
    if(typeof edit.text==='string')el.textContent=edit.text;
    if(typeof edit.src==='string'&&el.tagName==='IMG')el.src=edit.src;
    if(typeof edit.href==='string'){const a=el.tagName==='A'?el:el.closest('a');if(a)a.href=edit.href}
+   applied++;
   });
+  olympeDebug('visual_edits: '+visualRow.content_value.length+' entrée(s), '+applied+' appliquée(s), '+missing+' sélecteur(s) introuvable(s), '+invalid+' entrée(s) invalide(s).');
  }
 }
 function renderCalendar(){
@@ -380,7 +400,7 @@ async function loadDispo(){
 document.getElementById('calPrev').addEventListener('click',()=>{if(cal.view>cal.min){cal.view=shiftMonth(cal.view,-1);renderCalendar();}});
 document.getElementById('calNext').addEventListener('click',()=>{if(cal.view<cal.max){cal.view=shiftMonth(cal.view,1);renderCalendar();}});
 applyMoments(null); renderCalendar(); loadDispo();
-loadPublicServicesAndContent().catch(err=>{console.error(err);const result=document.getElementById('result');result.textContent='Les informations de réservation sont temporairement indisponibles. Merci de réessayer plus tard.';result.style.display='block';});
+loadPublicServicesAndContent().catch(err=>{console.error(err);olympeDebug('ERREUR JavaScript/Supabase : '+(err?.message||String(err)));const result=document.getElementById('result');result.textContent='Les informations de réservation sont temporairement indisponibles. Merci de réessayer plus tard.';result.style.display='block';});
 let recap='';
 document.getElementById('bookingForm').addEventListener('submit',async e=>{
  e.preventDefault();
