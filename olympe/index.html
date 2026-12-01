@@ -33,14 +33,14 @@
    } catch(e) {}
  })();
 </script>
-<div id="app" class="app hidden"><aside class="sidebar"><div class="logo"><strong>Olympe</strong><small>Administration privée</small></div><nav class="nav" id="nav"><button data-page="dashboard" class="active">⌂ Tableau de bord</button><button data-page="reservations">✧ Réservations</button><button data-page="calendar">▦ Disponibilités</button><button data-page="services">☼ Prestations</button><button data-page="content">✎ Contenu du site</button><button data-page="activity">◷ Activité</button></nav><div class="side-foot muted" id="userEmail"></div></aside><main class="main"><header class="top"><div><div class="brand">L'Oracle de l'Apollonienne</div><h1 id="pageTitle">Tableau de bord</h1></div><button class="btn secondary" id="logout">Déconnexion</button></header><div id="message" class="notice hidden" role="status"></div><section id="page"></section></main></div>
+<div id="app" class="app hidden"><aside class="sidebar"><div class="logo"><strong>Olympe</strong><small>Administration privée</small></div><nav class="nav" id="nav"><button data-page="dashboard" class="active">⌂ Tableau de bord</button><button data-page="reservations">✧ Réservations</button><button data-page="calendar">▦ Disponibilités</button><button data-page="services">☼ Prestations</button><button data-page="content">✎ Contenu du site</button><button data-page="assistant">✧ Assistant IA</button><button data-page="activity">◷ Activité</button></nav><div class="side-foot muted" id="userEmail"></div></aside><main class="main"><header class="top"><div><div class="brand">L'Oracle de l'Apollonienne</div><h1 id="pageTitle">Tableau de bord</h1></div><button class="btn secondary" id="logout">Déconnexion</button></header><div id="message" class="notice hidden" role="status"></div><section id="page"></section></main></div>
 <script>
 (() => {
  const SUPABASE_URL='https://wjiqnaiwqtnqnayovzei.supabase.co';
  const SUPABASE_KEY='sb_publishable_vCSq_ZGk10YQ9KubDEUbcg_XobpqaP7';
  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}});
  const $=s=>document.querySelector(s); const page=$('#page'); let currentUser=null, currentPage='dashboard', recoveryCompleted=false;
- const titles={dashboard:'Tableau de bord',reservations:'Réservations',calendar:'Disponibilités',services:'Prestations',content:'Contenu du site',activity:'Journal d’activité'};
+ const titles={dashboard:'Tableau de bord',reservations:'Réservations',calendar:'Disponibilités',services:'Prestations',content:'Contenu du site',assistant:'Assistant IA',activity:'Journal d’activité'};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function notify(t){$('#message').textContent=t;$('#message').classList.remove('hidden');setTimeout(()=>$('#message').classList.add('hidden'),5000)}
  async function log(action,type,id,details={}){await client.from('activity_log').insert({actor_id:currentUser.id,action,entity_type:type,entity_id:id?String(id):null,details})}
@@ -49,7 +49,7 @@
  function showRecovery(){ $('#login').classList.add('hidden'); $('#app').classList.add('hidden'); $('#recovery').classList.remove('hidden'); }
  async function saveRecovery(e){e.preventDefault();const p=$('#newPassword').value,confirm=$('#confirmPassword').value;$('#recoveryError').textContent='';if(p.length<8){$('#recoveryError').textContent='Le mot de passe doit contenir au moins 8 caractères.';return}if(p!==confirm){$('#recoveryError').textContent='Les deux mots de passe ne correspondent pas.';return}const button=$('#recoveryForm button[type=submit]')||$('#recoveryForm button');button.disabled=true;button.textContent='Enregistrement…';try{const {error}=await client.auth.updateUser({password:p});if(error)throw error;recoveryCompleted=true;recoveryMode=false;history.replaceState(null,document.title,location.pathname+location.search);$('#recoveryForm').reset();$('#recovery').classList.add('hidden');const {data:sessionData,error:sessionError}=await client.auth.getSession();if(sessionError)throw sessionError;if(!sessionData.session){$('#login').classList.remove('hidden');$('#email').value=(await client.auth.getUser()).data.user?.email||'';$('#loginError').textContent='Mot de passe modifié. Connecte-toi avec ton nouveau mot de passe.';return}try{await showApp(sessionData.session.user)}catch(accessError){$('#app').classList.add('hidden');$('#login').classList.remove('hidden');$('#loginError').textContent='Mot de passe modifié, mais accès administrateur refusé : '+accessError.message;$('#email').value=sessionData.session.user.email||''}}catch(err){$('#recovery').classList.remove('hidden');$('#recoveryError').textContent=err.message;button.disabled=false;button.textContent='Enregistrer le mot de passe'}}
  async function signIn(e){e.preventDefault();$('#loginError').textContent='Connexion…';const {data,error}=await client.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});if(error){$('#loginError').textContent=error.message;return}try{await showApp(data.user)}catch(err){await client.auth.signOut();$('#loginError').textContent=err.message}}
- async function render(name){currentPage=name;$('#pageTitle').textContent=titles[name];document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));page.innerHTML='<div class="notice">Chargement…</div>';try{if(name==='dashboard')await dashboard();if(name==='reservations')await reservations();if(name==='calendar')await calendar();if(name==='services')await services();if(name==='content')await contentPage();if(name==='activity')await activity()}catch(e){page.innerHTML='<div class="panel error">'+esc(e.message)+'</div>'}}
+ async function render(name){currentPage=name;$('#pageTitle').textContent=titles[name];document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));page.innerHTML='<div class="notice">Chargement…</div>';try{if(name==='dashboard')await dashboard();if(name==='reservations')await reservations();if(name==='calendar')await calendar();if(name==='services')await services();if(name==='content')await contentPage();if(name==='assistant')await assistantPage();if(name==='activity')await activity()}catch(e){page.innerHTML='<div class="panel error">'+esc(e.message)+'</div>'}}
  async function dashboard(){const [r,s,v,a]=await Promise.all([client.from('reservations').select('*',{count:'exact',head:true}),client.from('reservations').select('*',{count:'exact',head:true}).eq('status','pending'),client.from('availability_slots').select('*',{count:'exact',head:true}).eq('status','available'),client.from('services').select('*',{count:'exact',head:true}).eq('active',true)]);if(r.error||s.error||v.error||a.error)throw(r.error||s.error||v.error||a.error);const {data:recent,error}=await client.from('reservations').select('*').order('created_at',{ascending:false}).limit(6);if(error)throw error;page.innerHTML='<div class="grid"><div class="stat"><small>Total demandes</small><strong>'+(r.count||0)+'</strong></div><div class="stat"><small>En attente</small><strong>'+(s.count||0)+'</strong></div><div class="stat"><small>Créneaux libres</small><strong>'+(v.count||0)+'</strong></div><div class="stat"><small>Prestations actives</small><strong>'+(a.count||0)+'</strong></div></div><div class="panel"><h2>Dernières demandes</h2>'+tableReservations(recent)+'</div><div class="notice">Bienvenue dans Olympe. Les données affichées proviennent de votre base Supabase. Les demandes historiques de l’ancien système ne sont pas encore importées.</div>'}
  function tableReservations(rows){if(!rows?.length)return '<div class="empty">Aucune réservation pour le moment.</div>';return '<div class="table-wrap"><table><thead><tr><th>Client</th><th>Prestation</th><th>Date souhaitée</th><th>Statut</th><th></th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.customer_name)+'<br><small class="muted">'+esc(x.customer_email)+'</small></td><td>'+esc(x.service_name)+'</td><td>'+esc(x.requested_date||'—')+' '+esc(x.requested_time||'')+'</td><td><span class="pill">'+esc(x.status)+'</span></td><td><div class="actions">'+(x.status==='pending'?'<button class="btn" data-res="'+x.id+'" data-status="confirmed">Valider</button><button class="btn danger" data-res="'+x.id+'" data-status="rejected">Refuser</button>':'')+'</div></td></tr>').join('')+'</tbody></table></div>'}
  async function reservations(){const {data,error}=await client.from('reservations').select('*').order('created_at',{ascending:false});if(error)throw error;page.innerHTML='<div class="panel"><h2>Toutes les demandes</h2>'+tableReservations(data)+'</div>';page.querySelectorAll('[data-res]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.from('reservations').update({status:b.dataset.status,updated_at:new Date().toISOString()}).eq('id',b.dataset.res);if(error){notify(error.message);b.disabled=false;return}await log('status_'+b.dataset.status,'reservation',b.dataset.res);notify('Statut de la réservation mis à jour.');await render(currentPage)})}
@@ -194,6 +194,64 @@
     notify('Modifications publiées sur le site.');status.textContent='Publication enregistrée. Vérifie le site public.';
    }catch(err){notify('Erreur : '+err.message)}finally{btn.disabled=false}
   };
+ }
+ async function assistantPage(){
+  page.innerHTML=`
+   <div class="panel">
+    <h2>Assistant Olympe</h2>
+    <p class="muted">Décris ce que tu souhaites faire sur le site. L'assistant prépare les changements et te demande confirmation avant de les appliquer. Les demandes simples utilisent le modèle léger ; les demandes complexes basculent automatiquement vers le modèle supérieur.</p>
+    <div id="ai-status" class="notice">Connecté à Olympe. Aucune modification ne sera publiée sans ton accord.</div>
+    <div id="ai-chat" style="display:grid;gap:12px;max-height:520px;overflow:auto;padding:4px 0;margin:14px 0"></div>
+    <form id="ai-form">
+     <label for="ai-input">Ta demande</label>
+     <textarea id="ai-input" rows="3" maxlength="1600" placeholder="Ex. : crée une prestation « Consultation lunaire » à 35 €, d'une durée de 45 minutes, avec une description élégante…" required></textarea>
+     <div class="row"><small class="muted">Réponses courtes · contexte limité · validation obligatoire</small><button class="btn" id="ai-send" type="submit">Envoyer</button></div>
+    </form>
+   </div>
+   <style>.ai-bubble{padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:#0d192d;max-width:95%;white-space:pre-wrap;overflow-wrap:anywhere}.ai-bubble.user{justify-self:end;background:#1b2b48}.ai-bubble.assistant{justify-self:start}.ai-proposal{border:1px solid #8e7443;background:#211f1a;border-radius:12px;padding:14px;margin-top:8px}.ai-proposal pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#f0d99c;font-size:12px}.ai-bubble button{margin-top:10px}@media(max-width:600px){#ai-chat{max-height:55vh}}</style>`;
+  const chat=$('#ai-chat'),form=$('#ai-form'),input=$('#ai-input'),send=$('#ai-send');
+  const history=[];
+  function bubble(role,text,extra=''){
+   const el=document.createElement('div');el.className='ai-bubble '+role;
+   const strong=document.createElement('strong');strong.textContent=role==='user'?'Vous':'Olympe IA';
+   const body=document.createElement('div');body.textContent=text;
+   el.append(strong,body);if(extra)el.insertAdjacentHTML('beforeend',extra);chat.appendChild(el);chat.scrollTop=chat.scrollHeight;return el;
+  }
+  async function callAI(payload){
+   const {data,error}=await client.auth.getSession();if(error)throw error;
+   const token=data.session?.access_token;if(!token)throw new Error('Session expirée. Reconnecte-toi.');
+   const response=await fetch(SUPABASE_URL+'/functions/v1/olympe-ai',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'apikey':SUPABASE_KEY},body:JSON.stringify(payload)});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||'Erreur de communication avec l’assistant.');return result;
+  }
+  function showInfo(rows){
+   if(!Array.isArray(rows)||!rows.length)return 'Aucune prestation enregistrée.';
+   return rows.map(x=>'• '+x.name+' — '+x.price+' € / '+x.duration_minutes+' min'+(x.active?' (active)':' (masquée)')).join('\n');
+  }
+  async function submitMessage(message){
+   bubble('user',message);history.push({role:'user',content:message});
+   send.disabled=true;input.disabled=true;$('#ai-status').textContent='Réflexion en cours…';
+   try{
+    const result=await callAI({mode:'chat',message,history:history.slice(-4,-1)});
+    let reply=result.reply||'Réponse reçue.';
+    if(result.model)reply+='\n\nModèle : '+(result.model.includes('120b')?'GPT-OSS 120B':'GPT-OSS 20B');
+    if(result.info)reply+='\n\n'+showInfo(result.info);
+    const el=bubble('assistant',reply);
+    history.push({role:'assistant',content:reply.slice(0,700)});
+    if(result.proposal){
+     const box=document.createElement('div');box.className='ai-proposal';
+     const title=document.createElement('strong');title.textContent='Modification proposée';
+     const pre=document.createElement('pre');pre.textContent=JSON.stringify(result.proposal.arguments,null,2);
+     const btn=document.createElement('button');btn.className='btn';btn.type='button';btn.textContent='Confirmer et appliquer';
+     const cancel=document.createElement('button');cancel.className='btn secondary';cancel.type='button';cancel.textContent='Annuler';cancel.style.marginLeft='8px';
+     btn.onclick=async()=>{btn.disabled=true;cancel.disabled=true;btn.textContent='Application…';try{const done=await callAI({mode:'execute',action:result.proposal});const msg='Modification effectuée avec succès.';bubble('assistant',msg);history.push({role:'assistant',content:msg});box.remove();$('#ai-status').textContent='Modification enregistrée.';}catch(err){bubble('assistant','Je n’ai pas pu appliquer la modification : '+err.message);btn.disabled=false;cancel.disabled=false;btn.textContent='Réessayer';}};
+     cancel.onclick=()=>{box.remove();bubble('assistant','D’accord, aucune modification appliquée.');};
+     box.append(title,pre,btn,cancel);el.appendChild(box);
+    }
+    $('#ai-status').textContent='Prêt.';
+   }catch(err){bubble('assistant','Erreur : '+err.message);$('#ai-status').textContent='Vérifie la configuration de l’assistant.';}
+   finally{send.disabled=false;input.disabled=false;input.focus();}
+  }
+  form.onsubmit=async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;input.value='';await submitMessage(message)};
  }
  async function activity(){const {data,error}=await client.from('activity_log').select('*').order('created_at',{ascending:false}).limit(100);if(error)throw error;page.innerHTML='<div class="panel"><h2>Historique des actions</h2>'+(data.length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>Action</th><th>Élément</th><th>Détails</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString('fr-FR')+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.entity_type)+' · '+esc(x.entity_id||'—')+'</td><td>'+esc(JSON.stringify(x.details))+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">Aucune activité enregistrée.</div>')+'</div>'}
  $('#recoveryForm').addEventListener('submit',saveRecovery);window.__olympeRecoveryReady=true;
