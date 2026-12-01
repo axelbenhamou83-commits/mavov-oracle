@@ -57,6 +57,29 @@
  async function services(){
   const {data,error}=await client.from('services').select('*').order('sort_order').order('name');
   if(error)throw error;
+  // Préremplissage des anciennes prestations à partir des descriptions déjà publiées sur le site.
+  const defaults={
+   "Le Soleil":{description:"Le Soleil éclaire une question centrale, pour comprendre ce qui se vit aujourd'hui. Un tirage clair, centré sur l'essentiel.",keywords:["Clarté","Compréhension","Vérité"]},
+   "La Flèche":{description:"La Flèche indique une direction, révèle les obstacles et éclaire les décisions à venir. Un tirage pour mieux discerner la trajectoire à suivre.",keywords:["Direction","Opportunités","Obstacles"]},
+   "L'Œil Divin":{description:"L'Œil Divin porte le regard au-delà des apparences, dévoile ce qui échappe à votre attention et apporte un nouvel éclairage sur votre situation.",keywords:["Révélations cachées","Intuition","Vérité"]},
+   "Le Trépied":{description:"Le Trépied explore les différentes dimensions de votre situation et met en lumière les événements et les influences susceptibles de marquer le mois à venir.",keywords:["Perspectives","Évolution","Vision d'ensemble"]},
+   "La Source Castalie":{description:"La Source Castalie invite à se libérer de ce qui entrave votre chemin et à accueillir le renouveau. Un instant pour faire place à une nouvelle énergie.",keywords:["Purification","Libération","Renouveau"]},
+   "La Lyre":{description:"À l'image de la lyre d'Apollon, ce tirage explore votre équilibre intérieur et les différentes sphères de votre vie. Il révèle les harmonies à préserver et celles à retrouver.",keywords:["Harmonie","Équilibre","Bien-être"]},
+   "Pack du 7ème Jour":{description:"Le septième jour étant traditionnellement associé à Apollon, ce pack réunit une guidance approfondie et un travail de libération et purification. Il permet d'obtenir une vision plus claire des énergies qui vous entourent tout en identifiant ce qui mérite d'être laissé derrière soi afin d'avancer plus sereinement.",keywords:["Guidance","Purification","Renouveau"]},
+   "Pack Pleine Lune":{description:"La pleine lune met en lumière ce qui était jusque-là dissimulé. Ce pack est conçu pour apporter des réponses, révéler certains blocages ou aspects cachés d'une situation et favoriser une meilleure compréhension de ce qui se joue actuellement dans votre vie.",keywords:["Clarté","Révélation","Vérité"]},
+   "Pack Nouvelle Lune":{description:"La nouvelle lune marque le début d'un nouveau chapitre. Ce pack aide à identifier les opportunités qui se présentent à vous tout en recherchant un meilleur équilibre intérieur afin d'aborder ce nouveau cycle avec davantage de confiance et de sérénité.",keywords:["Harmonie","Nouveau cycle"]}
+  };
+  for(const item of data||[]){
+   const d=defaults[item.name];if(!d)continue;
+   const patch={};
+   if(!String(item.description||'').trim())patch.description=d.description;
+   if(!Array.isArray(item.keywords)||!item.keywords.length)patch.keywords=d.keywords;
+   if(Object.keys(patch).length){
+    const {error:updateError}=await client.from('services').update(patch).eq('id',item.id);
+    if(updateError)throw updateError;
+    Object.assign(item,patch);
+   }
+  }
   const serviceCard=x=>`
    <div class="service-editor-card panel" data-service="${esc(x.id)}" style="margin:12px 0;padding:16px">
     <div class="service-editor-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
