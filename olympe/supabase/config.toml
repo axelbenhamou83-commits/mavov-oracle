@@ -1,0 +1,4 @@
+project_id = "wjiqnaiwqtnqnayovzei"
+
+[functions.olympe-ai]
+verify_jwt = false
